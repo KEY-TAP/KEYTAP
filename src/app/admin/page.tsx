@@ -12,6 +12,10 @@ interface LikeRow {
   } | null;
 }
 
+// 대시보드 통계(유저 수·재생 수·인기 모델)에서 빼는 관리자 권한 (PostgREST in 필터 형식)
+// 관리자가 로그인한 채 남긴 테스트 기록은 집계하지 않음 (비로그인 재생은 구분할 수 없어 포함됨)
+const ADMIN_ROLES_FILTER = "(admin,super_admin)";
+
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
 const ONE_DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -21,18 +25,30 @@ const PAGE_SIZE = 1000;
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
 /**
- * 전체 찜 기록 조회 (인기 제품 집계용)
+ * 관리자 계정 ID 목록 (통계에서 제외용)
+ * 조회에 실패하면 빈 목록 (제외 없이 집계)
+ */
+async function fetchAdminUserIds(supabase: SupabaseServerClient) {
+  const { data } = await supabase.from("users").select("user_id").in("user_role", ["admin", "super_admin"]);
+
+  return (data ?? []).map((row) => row.user_id);
+}
+
+/**
+ * 전체 찜 기록 조회 (인기 제품 집계용, 관리자 찜 제외)
  * 1,000행씩 나눠서 마지막까지 가져옴
  */
-async function fetchAllLikes(supabase: SupabaseServerClient) {
+async function fetchAllLikes(supabase: SupabaseServerClient, adminIdsFilter: string | null) {
   const rows: LikeRow[] = [];
 
   for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
+    const baseQuery = supabase
       .from("user_product_likes")
       .select("fk_product_id, products(product_name, brands(brand_name))")
       .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
+
+    const { data, error } = adminIdsFilter ? await baseQuery.not("fk_user_id", "in", adminIdsFilter) : await baseQuery;
 
     if (error) return { data: null, error };
 
@@ -96,53 +112,61 @@ export default async function AdminHome() {
   // 최근 7일 각 날짜의 시작 시각 (한국 시간 00:00)
   const dayStarts = Array.from({ length: 7 }, (_, index) => new Date(sevenDaysStart.getTime() + ONE_DAY_MS * index));
 
+  // 관리자 계정 기록 제외 조건 ("id1","id2" 형식, 관리자가 없으면 null)
+  const adminIds = await fetchAdminUserIds(supabase);
+  const adminIdsFilter = adminIds.length > 0 ? `(${adminIds.map((id) => `"${id}"`).join(",")})` : null;
+
+  // 기간 안의 재생 수 (비로그인 재생은 포함하고, 관리자 계정 재생은 제외)
+  const countPlays = (fromISO: string, toISO: string) => {
+    const query = supabase
+      .from("user_plays")
+      .select("*", {
+        count: "exact",
+        head: true,
+      })
+      .gte("played_at", fromISO)
+      .lt("played_at", toISO);
+
+    return adminIdsFilter ? query.or(`fk_user_id.is.null,fk_user_id.not.in.${adminIdsFilter}`) : query;
+  };
+
   /**
    * 서로 의존하지 않는 Supabase 요청을 병렬로 실행
    */
   const [todaySignupsResult, totalUsersResult, todayPlaysResult, dailyPlayResults, popularResult] =
     await Promise.all([
-      // 오늘 가입자 수
+      // 오늘 가입자 수 (관리자 계정 제외)
       supabase
         .from("users")
         .select("*", {
           count: "exact",
           head: true,
         })
+        .not("user_role", "in", ADMIN_ROLES_FILTER)
         .gte("created_at", todayStartISO)
         .lt("created_at", tomorrowStartISO),
 
-      // 총 유저 수
-      supabase.from("users").select("*", {
-        count: "exact",
-        head: true,
-      }),
-
-      // 오늘 재생 수
+      // 총 유저 수 (관리자 계정 제외)
       supabase
-        .from("user_plays")
+        .from("users")
         .select("*", {
           count: "exact",
           head: true,
         })
-        .gte("played_at", todayStartISO)
-        .lt("played_at", tomorrowStartISO),
+        .not("user_role", "in", ADMIN_ROLES_FILTER),
 
-      // 최근 7일 날짜별 재생 수 (기록을 받아오지 않고 개수만 세서 1,000행 제한 없음)
+      // 오늘 재생 수 (관리자 계정 제외)
+      countPlays(todayStartISO, tomorrowStartISO),
+
+      // 최근 7일 날짜별 재생 수 (기록을 받아오지 않고 개수만 세서 1,000행 제한 없음, 관리자 계정 제외)
       Promise.all(
         dayStarts.map((dayStart) =>
-          supabase
-            .from("user_plays")
-            .select("*", {
-              count: "exact",
-              head: true,
-            })
-            .gte("played_at", dayStart.toISOString())
-            .lt("played_at", new Date(dayStart.getTime() + ONE_DAY_MS).toISOString()),
+          countPlays(dayStart.toISOString(), new Date(dayStart.getTime() + ONE_DAY_MS).toISOString()),
         ),
       ),
 
-      // 인기 제품 (전체 찜 기록)
-      fetchAllLikes(supabase),
+      // 인기 제품 (전체 찜 기록, 관리자 계정 제외)
+      fetchAllLikes(supabase, adminIdsFilter),
     ]);
 
   /**
