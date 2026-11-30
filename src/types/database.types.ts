@@ -297,6 +297,7 @@ export type Database = {
       }
       user_agreements: {
         Row: {
+          age_over_14: boolean | null
           created_at: string
           fk_user_id: string
           id: number
@@ -305,6 +306,7 @@ export type Database = {
           terms_of_service: boolean
         }
         Insert: {
+          age_over_14?: boolean | null
           created_at?: string
           fk_user_id: string
           id?: number
@@ -313,6 +315,7 @@ export type Database = {
           terms_of_service?: boolean
         }
         Update: {
+          age_over_14?: boolean | null
           created_at?: string
           fk_user_id?: string
           id?: number

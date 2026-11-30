@@ -3,6 +3,7 @@
 // 로그인하지 않은 상태에서 보호된 페이지에 접근하려고 하면 로그인 페이지로 리디렉션
 // 로그인한 상태에서 로그인 또는 회원가입 페이지에 접근하려고 하면 메인 페이지로 리디렉션
 // /admin 하위 경로는 로그인 + 관리자 권한(admin/super_admin)까지 함께 확인
+// 소셜 계정으로 로그인했지만 약관 동의를 안 해서 회원 정보(users 행)가 없으면 약관 동의 페이지로 리디렉션
 // Supabase를 사용하여 서버 측에서 인증 상태를 확인하고, 쿠키를 통해 세션 정보를 관리
 // Next.js의 미들웨어 기능을 활용하여 요청을 가로채고, 인증 상태에 따라 적절한 응답을 반환
 
@@ -66,6 +67,25 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // 회원 정보가 있어야 찜·재생 기록 등이 저장되는 페이지
+  const memberRoutes = ["/MainPage", "/MyPage", "/WishListPage"];
+  const isMemberRoute = memberRoutes.some((route) => pathname.startsWith(route));
+
+  if (user && isMemberRoute) {
+    const { data: memberRow } = await supabase
+      .from("users")
+      .select("user_id")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    if (!memberRow) {
+      const url = request.nextUrl.clone();
+      url.pathname = "/ConsentPage";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+  }
+
   if (isAdminRoute) {
     const redirectToLogin = () => {
       const loginUrl = new URL("/LoginPage", request.url);
@@ -96,6 +116,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/MainPage",
     "/MyPage/:path*",
     "/WishListPage/:path*",
     "/LoginPage",

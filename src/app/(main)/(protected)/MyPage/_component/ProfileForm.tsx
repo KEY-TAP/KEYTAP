@@ -370,7 +370,7 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
                   onChange={(e) => handleAgreeAllChange(e.target.checked)}
                 />
               }
-              label="이용약관 및 개인정보 수집 및 이용, 쇼핑정보 수신에 모두 동의합니다."
+              label="전체 동의 (선택 항목 포함)"
             />
 
             <StyledFormControlLabel
@@ -398,7 +398,7 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
                   onChange={(e) => handleAgreeItemChange("agreePrivacy", e.target.checked)}
                 />
               }
-              label="[필수] 개인정보 수집 및 이용 동의"
+              label="[필수] 개인정보 수집·이용 동의"
             />
 
             <StyledFormControlLabel
@@ -412,7 +412,7 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
                   onChange={(e) => handleAgreeItemChange("agreeMarketing", e.target.checked)}
                 />
               }
-              label="[선택] 광고정보 수신 동의"
+              label="[선택] 광고성 정보 수신 동의 (이메일)"
             />
           </AgreeCheckbox>
         </AgreeArea>
