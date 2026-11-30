@@ -14,7 +14,7 @@ import {
   AgreeErrorText,
 } from "./authFormStyles";
 
-export type AgreementName = "agreeAge" | "agreeTerms" | "agreePrivacy" | "agreeMarketing";
+export type AgreementName = "agreeAge" | "agreeTerms" | "agreePrivacy" | "agreeOptional" | "agreeMarketing";
 
 export type AgreementValues = Record<AgreementName, boolean>;
 
@@ -30,6 +30,7 @@ const AGREEMENT_ITEMS: { name: AgreementName; label: string }[] = [
   { name: "agreeAge", label: "[필수] 만 14세 이상입니다" },
   { name: "agreeTerms", label: "[필수] 이용약관 동의" },
   { name: "agreePrivacy", label: "[필수] 개인정보 수집·이용 동의" },
+  { name: "agreeOptional", label: "[선택] 추가 정보(성별·출생연도) 수집·이용 동의" },
   { name: "agreeMarketing", label: "[선택] 광고성 정보 수신 동의 (이메일)" },
 ];
 

@@ -260,41 +260,6 @@ export type Database = {
         }
         Relationships: []
       }
-      user_address: {
-        Row: {
-          address1: string | null
-          address2: string | null
-          created_at: string
-          fk_user_id: string
-          id: number
-          zip_code: string | null
-        }
-        Insert: {
-          address1?: string | null
-          address2?: string | null
-          created_at?: string
-          fk_user_id: string
-          id?: number
-          zip_code?: string | null
-        }
-        Update: {
-          address1?: string | null
-          address2?: string | null
-          created_at?: string
-          fk_user_id?: string
-          id?: number
-          zip_code?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "user_address_fk_user_id_fkey"
-            columns: ["fk_user_id"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["user_id"]
-          },
-        ]
-      }
       user_agreements: {
         Row: {
           age_over_14: boolean | null
@@ -302,6 +267,8 @@ export type Database = {
           fk_user_id: string
           id: number
           marketing: boolean | null
+          marketing_agreed_at: string | null
+          optional_info: boolean
           privacy_policy: boolean
           terms_of_service: boolean
         }
@@ -311,6 +278,8 @@ export type Database = {
           fk_user_id: string
           id?: number
           marketing?: boolean | null
+          marketing_agreed_at?: string | null
+          optional_info?: boolean
           privacy_policy?: boolean
           terms_of_service?: boolean
         }
@@ -320,6 +289,8 @@ export type Database = {
           fk_user_id?: string
           id?: number
           marketing?: boolean | null
+          marketing_agreed_at?: string | null
+          optional_info?: boolean
           privacy_policy?: boolean
           terms_of_service?: boolean
         }
@@ -456,7 +427,7 @@ export type Database = {
       }
       user_profiles: {
         Row: {
-          birth_date: string | null
+          birth_year: number | null
           gender: string | null
           name: string | null
           phone: string | null
@@ -464,7 +435,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
-          birth_date?: string | null
+          birth_year?: number | null
           gender?: string | null
           name?: string | null
           phone?: string | null
@@ -472,7 +443,7 @@ export type Database = {
           user_id: string
         }
         Update: {
-          birth_date?: string | null
+          birth_year?: number | null
           gender?: string | null
           name?: string | null
           phone?: string | null

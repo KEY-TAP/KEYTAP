@@ -28,6 +28,24 @@ export const agreePrivacySchema = z.boolean().refine((val) => val === true, {
   message: "개인정보 수집 및 이용에 동의해주세요.",
 });
 
+// 선택 정보(성별·출생연도): 빈 값이면 저장하지 않음
+export const genderSchema = z.enum(["", "male", "female"]);
+export const birthYearSchema = z.string().refine((value) => value === "" || /^\d{4}$/.test(value), {
+  message: "출생연도를 다시 선택해주세요.",
+});
+
+export const OPTIONAL_INFO_CONSENT_MESSAGE = "성별·출생연도를 저장하려면 추가 정보 수집·이용에 동의해주세요.";
+
+// 성별·출생연도를 골랐다면 [선택] 추가 정보 수집·이용 동의가 있어야 함 (자동 체크하지 않음)
+const requireOptionalInfoConsent = (
+  data: { gender: string; birthYear: string; agreeOptional: boolean },
+  ctx: z.RefinementCtx,
+) => {
+  if ((data.gender || data.birthYear) && !data.agreeOptional) {
+    ctx.addIssue({ code: "custom", path: ["agreeOptional"], message: OPTIONAL_INFO_CONSENT_MESSAGE });
+  }
+};
+
 export const passwordConfirmSchema = z.string().min(1, "비밀번호 확인을 입력해주세요.");
 
 export const signUpSchema = z
@@ -42,28 +60,37 @@ export const signUpSchema = z
     passwordConfirm: passwordConfirmSchema,
 
     name: nameSchema,
+    gender: genderSchema,
+    birthYear: birthYearSchema,
 
     agreeAge: agreeAgeSchema,
     agreeTerms: agreeTermsSchema,
     agreePrivacy: agreePrivacySchema,
+    agreeOptional: z.boolean(),
     agreeMarketing: z.boolean(),
   })
   .refine((data) => data.password === data.passwordConfirm, {
     path: ["passwordConfirm"],
     message: "비밀번호가 일치하지 않습니다.",
-  });
+  })
+  .superRefine(requireOptionalInfoConsent);
 
 export type SignUpFormValues = z.infer<typeof signUpSchema>;
 
 // 구글 등 소셜 계정으로 처음 로그인했을 때 받는 약관 동의
-export const consentSchema = z.object({
-  name: nameSchema,
+export const consentSchema = z
+  .object({
+    name: nameSchema,
+    gender: genderSchema,
+    birthYear: birthYearSchema,
 
-  agreeAge: agreeAgeSchema,
-  agreeTerms: agreeTermsSchema,
-  agreePrivacy: agreePrivacySchema,
-  agreeMarketing: z.boolean(),
-});
+    agreeAge: agreeAgeSchema,
+    agreeTerms: agreeTermsSchema,
+    agreePrivacy: agreePrivacySchema,
+    agreeOptional: z.boolean(),
+    agreeMarketing: z.boolean(),
+  })
+  .superRefine(requireOptionalInfoConsent);
 
 export type ConsentFormValues = z.infer<typeof consentSchema>;
 
@@ -93,6 +120,8 @@ const addCustomIssue = (ctx: z.RefinementCtx, path: Array<string | number>, mess
 export const profileUpdateSchema = z
   .object({
     name: nameSchema,
+    gender: genderSchema,
+    birthYear: birthYearSchema,
 
     currentPassword: z.string(),
     password: z.string(),
@@ -100,9 +129,12 @@ export const profileUpdateSchema = z
 
     agreeTerms: agreeTermsSchema,
     agreePrivacy: agreePrivacySchema,
+    agreeOptional: z.boolean(),
     agreeMarketing: z.boolean(),
   })
   .superRefine((data, ctx) => {
+    requireOptionalInfoConsent(data, ctx);
+
     const shouldValidatePassword = hasPasswordChangeInput({
       currentPassword: data.currentPassword,
       password: data.password,
