@@ -10,6 +10,7 @@ import { useSignUpMutation } from "@/hooks/auth/useSignUpMutation";
 // 공통 폼 스타일 / 약관 동의
 import { Wrap, Form, Title, Field, Label, InputWrap, InputField, SubmitButton } from "../../_component/authFormStyles";
 import AgreementFields, { AGREEMENT_NAMES, type AgreementName } from "../../_component/AgreementFields";
+import OptionalInfoFields from "../../_component/OptionalInfoFields";
 
 // mui
 import InputAdornment from "@mui/material/InputAdornment";
@@ -26,9 +27,12 @@ const initialFormValues: SignUpFormValues = {
   password: "",
   passwordConfirm: "",
   name: "",
+  gender: "",
+  birthYear: "",
   agreeAge: false,
   agreeTerms: false,
   agreePrivacy: false,
+  agreeOptional: false,
   agreeMarketing: false,
 };
 
@@ -60,6 +64,15 @@ export default function SignUpForm() {
         validateField("passwordConfirm", nextValues);
       }
     };
+
+  // 성별·출생연도 선택 (추가 정보 동의 오류도 같이 다시 확인)
+  const handleOptionalInfoChange = (name: "gender" | "birthYear", value: string) => {
+    const nextValues = { ...formValues, [name]: value } as SignUpFormValues;
+
+    setFormValues(nextValues);
+
+    validateAgreementField("agreeOptional", nextValues);
+  };
 
   const handleAgreeAllChange = (checked: boolean) => {
     const nextValues = { ...formValues };
@@ -302,73 +315,13 @@ export default function SignUpForm() {
           </InputWrap>
         </Field>
 
-        {/* 연락처 + 인증하기 */}
-        {/* <Field>
-          <Label htmlFor="signup-phone">연락처</Label>
-          <InputWrap>
-            <Row>
-              <InputField
-                id="signup-phone"
-                name="phone"
-                autoComplete="tel"
-                fullWidth
-                placeholder="휴대폰 번호를 인증해주세요."
-                size="small"
-                value={formValues.phone}
-                onChange={handleChange("phone")}
-                error={!!errors.phone}
-                helperText={errors.phone}
-              />
-              <VerifyButton type="button" variant="contained" onClick={comingSoon}>
-                인증하기
-              </VerifyButton>
-            </Row>
-          </InputWrap>
-        </Field>
-
-        {/* 주소 
-        <Field>
-          <Label>주소</Label>
-          <InputWrap>
-            <Row>
-              <InputField
-                name="zipCode"
-                fullWidth
-                placeholder="우편번호"
-                size="small"
-                value={formValues.zipCode}
-                onChange={handleChange("zipCode")}
-                error={!!errors.zipCode}
-                helperText={errors.zipCode}
-              />
-              <SearchAddressButton type="button" variant="outlined" onClick={comingSoon}>
-                주소검색
-              </SearchAddressButton>
-            </Row>
-
-            <InputField
-              name="address1"
-              fullWidth
-              placeholder="기본주소"
-              size="small"
-              value={formValues.address1}
-              onChange={handleChange("address1")}
-              error={!!errors.address1}
-              helperText={errors.address1}
-            />
-
-            <InputField
-              name="address2"
-              fullWidth
-              placeholder="나머지 주소"
-              size="small"
-              value={formValues.address2}
-              onChange={handleChange("address2")}
-              error={!!errors.address2}
-              helperText={errors.address2}
-            />
-          </InputWrap>
-        </Field> */}
+        {/* 성별·출생연도 (선택) */}
+        <OptionalInfoFields
+          idPrefix="signup"
+          gender={formValues.gender}
+          birthYear={formValues.birthYear}
+          onChange={handleOptionalInfoChange}
+        />
 
         {/* 약관동의 */}
         <AgreementFields
