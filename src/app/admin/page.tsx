@@ -48,7 +48,10 @@ async function fetchAllLikes(supabase: SupabaseServerClient, adminIdsFilter: str
       .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
 
-    const { data, error } = adminIdsFilter ? await baseQuery.not("fk_user_id", "in", adminIdsFilter) : await baseQuery;
+    // 탈퇴로 익명화된 찜(fk_user_id null)도 포함하고 관리자 찜만 제외
+    const { data, error } = adminIdsFilter
+      ? await baseQuery.or(`fk_user_id.is.null,fk_user_id.not.in.${adminIdsFilter}`)
+      : await baseQuery;
 
     if (error) return { data: null, error };
 

@@ -1,9 +1,10 @@
 // 회원탈퇴 서버 API 라우트
-// 비밀번호 재확인 후 Supabase Auth 유저와 profiles 데이터를 삭제
+// 비밀번호(또는 확인 문구) 재확인 후 이메일 분리 보관 + 계정 삭제 (deleteAccountWithRetention)
 
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { WITHDRAW_CONFIRM_TEXT } from "@/schemas/auth/signUpSchema";
+import { deleteAccountWithRetention } from "@/lib/deleteAccount";
 
 type WithdrawRequestBody = {
   password?: unknown;
@@ -18,12 +19,6 @@ const getAccessToken = (request: NextRequest) => {
   }
 
   return authorization.replace("Bearer ", "");
-};
-
-const isConstraintError = (message: string) => {
-  const lowerMessage = message.toLowerCase();
-
-  return lowerMessage.includes("foreign key") || lowerMessage.includes("constraint");
 };
 
 export async function POST(request: NextRequest) {
@@ -50,13 +45,6 @@ export async function POST(request: NextRequest) {
     const confirmText = typeof body.confirmText === "string" ? body.confirmText : "";
 
     const supabaseAuth = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
-
-    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceRoleKey, {
       auth: {
         persistSession: false,
         autoRefreshToken: false,
@@ -108,57 +96,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const deleteProfile = async () => {
-      const { error } = await supabaseAdmin.from("profiles").delete().eq("id", user.id);
+    const deleteError = await deleteAccountWithRetention(user.id, user.email);
 
-      return error;
-    };
-
-    const deleteAuthUser = async () => {
-      const { error } = await supabaseAdmin.auth.admin.deleteUser(user.id);
-
-      return error;
-    };
-
-    let deleteUserError = await deleteAuthUser();
-
-    /**
-     * profiles 테이블이 auth.users를 참조하고 있는데
-     * on delete cascade가 없으면 Auth 유저 삭제가 FK constraint 때문에 실패할 수 있음.
-     * 그 경우 profiles를 먼저 삭제하고 Auth 유저 삭제를 한 번 더 시도.
-     */
-    if (deleteUserError && isConstraintError(deleteUserError.message)) {
-      const profileDeleteError = await deleteProfile();
-
-      if (profileDeleteError) {
-        console.error("profile delete error:", profileDeleteError);
-
-        return NextResponse.json(
-          { message: "회원 정보 삭제 중 오류가 발생했습니다." },
-          { status: 500 },
-        );
-      }
-
-      deleteUserError = await deleteAuthUser();
-    }
-
-    if (deleteUserError) {
-      console.error("auth user delete error:", deleteUserError);
+    if (deleteError) {
+      console.error("withdraw delete error:", deleteError);
 
       return NextResponse.json(
         { message: "회원탈퇴 처리 중 오류가 발생했습니다." },
         { status: 500 },
       );
-    }
-
-    /**
-     * on delete cascade로 profiles가 이미 삭제된 경우에는 영향 없음.
-     * cascade가 없는 구조인데 Auth 유저 삭제가 성공한 경우를 대비한 정리용.
-     */
-    const profileCleanupError = await deleteProfile();
-
-    if (profileCleanupError) {
-      console.error("profile cleanup error:", profileCleanupError);
     }
 
     return NextResponse.json({

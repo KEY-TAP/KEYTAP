@@ -384,21 +384,21 @@ export type Database = {
           created_at: string
           fk_product_id: number
           fk_product_switch_id: number | null
-          fk_user_id: string
+          fk_user_id: string | null
           id: number
         }
         Insert: {
           created_at?: string
           fk_product_id: number
           fk_product_switch_id?: number | null
-          fk_user_id: string
+          fk_user_id?: string | null
           id?: number
         }
         Update: {
           created_at?: string
           fk_product_id?: number
           fk_product_switch_id?: number | null
-          fk_user_id?: string
+          fk_user_id?: string | null
           id?: number
         }
         Relationships: [
@@ -478,6 +478,24 @@ export type Database = {
           signup_provider?: string
           user_id?: string
           user_role?: string
+        }
+        Relationships: []
+      }
+      withdrawn_emails: {
+        Row: {
+          email: string
+          id: number
+          withdrawn_at: string
+        }
+        Insert: {
+          email: string
+          id?: never
+          withdrawn_at?: string
+        }
+        Update: {
+          email?: string
+          id?: never
+          withdrawn_at?: string
         }
         Relationships: []
       }
