@@ -10,7 +10,7 @@ type SignUpWithEmailResult = {
 };
 
 export async function signUpWithEmail(values: SignUpFormValues): Promise<SignUpWithEmailResult> {
-  const { email, password, name, agreeTerms, agreePrivacy, agreeMarketing } = values;
+  const { email, password, name, agreeAge, agreeTerms, agreePrivacy, agreeMarketing } = values;
 
   const { data: authData, error: authError } = await supabase.auth.signUp({
     email,
@@ -65,6 +65,7 @@ export async function signUpWithEmail(values: SignUpFormValues): Promise<SignUpW
 
   const { error: agreementsError } = await supabase.from("user_agreements").insert({
     fk_user_id: userId,
+    age_over_14: agreeAge,
     terms_of_service: agreeTerms,
     privacy_policy: agreePrivacy,
     marketing: agreeMarketing,
