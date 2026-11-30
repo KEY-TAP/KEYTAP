@@ -19,6 +19,8 @@ import { useWithdrawMutation } from "@/hooks/auth/useWithdrawMutation";
 
 // component
 import WithdrawConfirmDialog from "./WithdrawConfirmDialog";
+import OptionSelect from "@/common/components/OptionSelect";
+import { GENDER_OPTIONS, getBirthYearOptions } from "@/lib/profileOptions";
 
 // mui
 import { styled } from "@mui/material/styles";
@@ -32,11 +34,16 @@ import FormControlLabel from "@mui/material/FormControlLabel";
 type ProfileData = {
   email?: string | null;
   name?: string | null;
+  gender?: string | null;
+  birthYear?: string | null;
   agreeTerms?: boolean | null;
   agreePrivacy?: boolean | null;
+  agreeOptional?: boolean | null;
   agreeMarketing?: boolean | null;
   hasPassword?: boolean | null;
 };
+
+const BIRTH_YEAR_OPTIONS = getBirthYearOptions();
 
 export default function ProfileForm() {
   const { data: profile, isLoading, isError } = useMyProfileQuery();
@@ -62,6 +69,8 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
   const [form, setForm] = useState(() => ({
     email: profile.email ?? "",
     name: profile.name ?? "",
+    gender: profile.gender ?? "",
+    birthYear: profile.birthYear ?? "",
   }));
 
   const [passwordForm, setPasswordForm] = useState({
@@ -71,9 +80,10 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
   });
 
   const [agreements, setAgreements] = useState(() => ({
-    agreeAll: Boolean(profile.agreeTerms && profile.agreePrivacy && profile.agreeMarketing),
+    agreeAll: Boolean(profile.agreeTerms && profile.agreePrivacy && profile.agreeOptional && profile.agreeMarketing),
     agreeTerms: Boolean(profile.agreeTerms),
     agreePrivacy: Boolean(profile.agreePrivacy),
+    agreeOptional: Boolean(profile.agreeOptional),
     agreeMarketing: Boolean(profile.agreeMarketing),
   }));
 
@@ -95,6 +105,14 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
       }));
     };
 
+  // 성별·출생연도 선택
+  const handleOptionalInfoChange = (key: "gender" | "birthYear", value: string) => {
+    setForm((prev) => ({
+      ...prev,
+      [key]: value,
+    }));
+  };
+
   const handlePasswordChange =
     (key: keyof typeof passwordForm) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -109,12 +127,13 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
       agreeAll: checked,
       agreeTerms: checked,
       agreePrivacy: checked,
+      agreeOptional: checked,
       agreeMarketing: checked,
     });
   };
 
   const handleAgreeItemChange = (
-    name: "agreeTerms" | "agreePrivacy" | "agreeMarketing",
+    name: "agreeTerms" | "agreePrivacy" | "agreeOptional" | "agreeMarketing",
     checked: boolean,
   ) => {
     const nextAgreements = {
@@ -123,7 +142,10 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
     };
 
     const isAllChecked =
-      nextAgreements.agreeTerms && nextAgreements.agreePrivacy && nextAgreements.agreeMarketing;
+      nextAgreements.agreeTerms &&
+      nextAgreements.agreePrivacy &&
+      nextAgreements.agreeOptional &&
+      nextAgreements.agreeMarketing;
 
     setAgreements({
       ...nextAgreements,
@@ -216,11 +238,14 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
 
     const parsedResult = profileUpdateSchema.safeParse({
       name: form.name,
+      gender: form.gender,
+      birthYear: form.birthYear,
       currentPassword: passwordForm.currentPassword,
       password: passwordForm.password,
       passwordConfirm: passwordForm.passwordConfirm,
       agreeTerms: agreements.agreeTerms,
       agreePrivacy: agreements.agreePrivacy,
+      agreeOptional: agreements.agreeOptional,
       agreeMarketing: agreements.agreeMarketing,
     });
 
@@ -247,14 +272,20 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
 
       await updateProfileMutation.mutateAsync({
         name: values.name,
+        gender: values.gender,
+        birthYear: values.birthYear,
         agreeTerms: values.agreeTerms,
         agreePrivacy: values.agreePrivacy,
+        agreeOptional: values.agreeOptional,
         agreeMarketing: values.agreeMarketing,
       });
 
+      // 추가 정보 동의를 해제하면 저장된 성별·출생연도도 지워지므로 화면도 비움
       setForm((prev) => ({
         ...prev,
         name: values.name,
+        gender: values.agreeOptional ? values.gender : "",
+        birthYear: values.agreeOptional ? values.birthYear : "",
       }));
 
       if (shouldUpdatePassword) {
@@ -354,6 +385,36 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
           </InputWrap>
         </Field>
 
+        <Field>
+          <Label htmlFor="profile-gender">성별 (선택)</Label>
+
+          <InputWrap>
+            <OptionSelect
+              InputComponent={InputField}
+              id="profile-gender"
+              name="gender"
+              value={form.gender}
+              options={GENDER_OPTIONS}
+              onChange={(value) => handleOptionalInfoChange("gender", value)}
+            />
+          </InputWrap>
+        </Field>
+
+        <Field>
+          <Label htmlFor="profile-birth-year">출생연도 (선택)</Label>
+
+          <InputWrap>
+            <OptionSelect
+              InputComponent={InputField}
+              id="profile-birth-year"
+              name="birthYear"
+              value={form.birthYear}
+              options={BIRTH_YEAR_OPTIONS}
+              onChange={(value) => handleOptionalInfoChange("birthYear", value)}
+            />
+          </InputWrap>
+        </Field>
+
         <AgreeArea>
           <AgreeLabel>약관동의</AgreeLabel>
 
@@ -399,6 +460,20 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
                 />
               }
               label="[필수] 개인정보 수집·이용 동의"
+            />
+
+            <StyledFormControlLabel
+              checked={agreements.agreeOptional}
+              control={
+                <Checkbox
+                  icon={<CircleIcon />}
+                  checkedIcon={<CircleCheckedIcon />}
+                  name="agreeOptional"
+                  checked={agreements.agreeOptional}
+                  onChange={(e) => handleAgreeItemChange("agreeOptional", e.target.checked)}
+                />
+              }
+              label="[선택] 추가 정보(성별·출생연도) 수집·이용 동의"
             />
 
             <StyledFormControlLabel

@@ -81,15 +81,6 @@ export const InputWrap = styled("div")(({ theme }) => ({
   },
 }));
 
-// const Row = styled("div")(({ theme }) => ({
-//   display: "flex",
-//   gap: "12px",
-
-//   [theme.breakpoints.down("md")]: {
-//     width: "100%",
-//   },
-// }));
-
 export const InputField = styled(TextField)(({ theme }) => ({
   "& .MuiOutlinedInput-input": {
     height: "48px",
@@ -136,55 +127,6 @@ export const InputField = styled(TextField)(({ theme }) => ({
     },
   },
 }));
-
-// const VerifyButton = styled(Button)(({ theme }) => ({
-//   width: "148px",
-//   height: "48px",
-//   color: theme.palette.grey[600],
-//   background: theme.palette.secondary.main,
-//   border: "none",
-//   borderRadius: "5px",
-//   boxShadow: "none",
-//   transition: "all .3s ease",
-
-//   "&:hover": {
-//     boxShadow: "none",
-//     transition: "all .3s ease",
-//     background: theme.palette.primary.main,
-//     color: theme.palette.background.default,
-//   },
-
-//   [theme.breakpoints.down("md")]: {
-//     height: "42px",
-//   },
-
-//   [theme.breakpoints.down("sm")]: {
-//     height: "38px",
-//   },
-// }));
-
-// const SearchAddressButton = styled(Button)(({ theme }) => ({
-//   width: "148px",
-//   height: "48px",
-//   borderRadius: "5px",
-//   border: "1px solid",
-//   boxShadow: "none",
-
-//   "&:hover": {
-//     boxShadow: "none",
-//     transition: "color .3s ease",
-//     background: theme.palette.primary.main,
-//     color: theme.palette.background.default,
-//   },
-
-//   [theme.breakpoints.down("md")]: {
-//     height: "42px",
-//   },
-
-//   [theme.breakpoints.down("sm")]: {
-//     height: "38px",
-//   },
-// }));
 
 export const AgreeArea = styled(Box)(() => ({}));
 

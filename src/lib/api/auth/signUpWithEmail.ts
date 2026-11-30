@@ -2,6 +2,7 @@
 
 import { supabase } from "@/lib/supabaseClient";
 import type { SignUpFormValues } from "@/schemas/auth/signUpSchema";
+import { toProfileOptionalColumns } from "@/lib/profileOptions";
 
 type SignUpWithEmailResult = {
   userId: string;
@@ -10,7 +11,7 @@ type SignUpWithEmailResult = {
 };
 
 export async function signUpWithEmail(values: SignUpFormValues): Promise<SignUpWithEmailResult> {
-  const { email, password, name, agreeAge, agreeTerms, agreePrivacy, agreeMarketing } = values;
+  const { email, password, name, agreeAge, agreeTerms, agreePrivacy, agreeOptional, agreeMarketing } = values;
 
   const { data: authData, error: authError } = await supabase.auth.signUp({
     email,
@@ -56,7 +57,7 @@ export async function signUpWithEmail(values: SignUpFormValues): Promise<SignUpW
   const { error: profileError } = await supabase.from("user_profiles").insert({
     user_id: userId,
     name,
-    // phone,
+    ...toProfileOptionalColumns(values),
   });
 
   if (profileError) {
@@ -68,7 +69,10 @@ export async function signUpWithEmail(values: SignUpFormValues): Promise<SignUpW
     age_over_14: agreeAge,
     terms_of_service: agreeTerms,
     privacy_policy: agreePrivacy,
+    optional_info: agreeOptional,
     marketing: agreeMarketing,
+    // 광고성 정보 수신 동의 일시 (2년마다 재확인 기준)
+    marketing_agreed_at: agreeMarketing ? new Date().toISOString() : null,
   });
 
   if (agreementsError) {

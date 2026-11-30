@@ -11,6 +11,7 @@ import { completeSocialSignUp } from "@/lib/api/auth/completeSocialSignUp";
 // 공통 폼 스타일 / 약관 동의
 import { Wrap, Form, Title, Field, Label, InputWrap, InputField, SubmitButton } from "../../_component/authFormStyles";
 import AgreementFields, { AGREEMENT_NAMES, type AgreementName } from "../../_component/AgreementFields";
+import OptionalInfoFields from "../../_component/OptionalInfoFields";
 
 // mui
 import { styled } from "@mui/material/styles";
@@ -20,9 +21,12 @@ type FieldErrors = Partial<Record<keyof ConsentFormValues, string>>;
 
 const initialFormValues: ConsentFormValues = {
   name: "",
+  gender: "",
+  birthYear: "",
   agreeAge: false,
   agreeTerms: false,
   agreePrivacy: false,
+  agreeOptional: false,
   agreeMarketing: false,
 };
 
@@ -91,6 +95,11 @@ export default function ConsentForm() {
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     updateValues({ ...formValues, name: e.target.value }, ["name"]);
+  };
+
+  // 성별·출생연도 선택 (추가 정보 동의 오류도 같이 다시 확인)
+  const handleOptionalInfoChange = (name: "gender" | "birthYear", value: string) => {
+    updateValues({ ...formValues, [name]: value } as ConsentFormValues, [name, "agreeOptional"]);
   };
 
   const handleAgreeAllChange = (checked: boolean) => {
@@ -167,6 +176,14 @@ export default function ConsentForm() {
             />
           </InputWrap>
         </Field>
+
+        {/* 성별·출생연도 (선택) */}
+        <OptionalInfoFields
+          idPrefix="consent"
+          gender={formValues.gender}
+          birthYear={formValues.birthYear}
+          onChange={handleOptionalInfoChange}
+        />
 
         {/* 약관동의 */}
         <AgreementFields values={formValues} errors={errors} onToggleAll={handleAgreeAllChange} onToggle={handleAgreeItemChange} />
