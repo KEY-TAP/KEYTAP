@@ -21,11 +21,15 @@ export async function updateUserRoleClient(userId: string, role: string) {
   if (error) throw new Error(error.message);
 }
 
-// 유저 삭제
+// 유저 삭제 (서버 API에서 권한 확인 후 로그인 계정까지 삭제, 이메일 30일 분리 보관)
 // admin → user만 삭제 가능
 // super_admin → admin, user 모두 삭제 가능
 export async function deleteUserClient(userId: string) {
-  const { error } = await supabase.from("users").delete().eq("user_id", userId);
+  const response = await fetch(`/api/admin/users/${encodeURIComponent(userId)}`, { method: "DELETE" });
 
-  if (error) throw new Error(error.message);
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { message?: string } | null;
+
+    throw new Error(body?.message ?? "회원 삭제 중 오류가 발생했습니다.");
+  }
 }
