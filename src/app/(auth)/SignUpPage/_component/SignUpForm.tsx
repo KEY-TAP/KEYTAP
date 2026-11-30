@@ -1,20 +1,17 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 
 // schema / hook
 import { signUpSchema, type SignUpFormValues } from "@/schemas/auth/signUpSchema";
 import { useSignUpMutation } from "@/hooks/auth/useSignUpMutation";
 
+// 공통 폼 스타일 / 약관 동의
+import { Wrap, Form, Title, Field, Label, InputWrap, InputField, SubmitButton } from "../../_component/authFormStyles";
+import AgreementFields, { AGREEMENT_NAMES, type AgreementName } from "../../_component/AgreementFields";
+
 // mui
-import { styled } from "@mui/material/styles";
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import TextField from "@mui/material/TextField";
-import Button from "@mui/material/Button";
-import Checkbox from "@mui/material/Checkbox";
-import FormControlLabel from "@mui/material/FormControlLabel";
 import InputAdornment from "@mui/material/InputAdornment";
 import IconButton from "@mui/material/IconButton";
 
@@ -29,6 +26,7 @@ const initialFormValues: SignUpFormValues = {
   password: "",
   passwordConfirm: "",
   name: "",
+  agreeAge: false,
   agreeTerms: false,
   agreePrivacy: false,
   agreeMarketing: false,
@@ -44,16 +42,6 @@ export default function SignUpForm() {
   const [errors, setErrors] = useState<FieldErrors>({});
 
   const signUpMutation = useSignUpMutation();
-
-  const agreements = useMemo(
-    () => ({
-      agreeAll: formValues.agreeTerms && formValues.agreePrivacy && formValues.agreeMarketing,
-      agreeTerms: formValues.agreeTerms,
-      agreePrivacy: formValues.agreePrivacy,
-      agreeMarketing: formValues.agreeMarketing,
-    }),
-    [formValues.agreeMarketing, formValues.agreePrivacy, formValues.agreeTerms],
-  );
 
   const handleChange =
     (name: keyof SignUpFormValues) => (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -74,24 +62,17 @@ export default function SignUpForm() {
     };
 
   const handleAgreeAllChange = (checked: boolean) => {
-    const nextValues = {
-      ...formValues,
-      agreeTerms: checked,
-      agreePrivacy: checked,
-      agreeMarketing: checked,
-    };
+    const nextValues = { ...formValues };
+    AGREEMENT_NAMES.forEach((name) => {
+      nextValues[name] = checked;
+    });
 
     setFormValues(nextValues);
 
-    validateAgreementField("agreeTerms", nextValues);
-    validateAgreementField("agreePrivacy", nextValues);
-    validateAgreementField("agreeMarketing", nextValues);
+    AGREEMENT_NAMES.forEach((name) => validateAgreementField(name, nextValues));
   };
 
-  const handleAgreeItemChange = (
-    name: "agreeTerms" | "agreePrivacy" | "agreeMarketing",
-    checked: boolean,
-  ) => {
+  const handleAgreeItemChange = (name: AgreementName, checked: boolean) => {
     const nextValues = {
       ...formValues,
       [name]: checked,
@@ -134,10 +115,7 @@ export default function SignUpForm() {
     }));
   };
 
-  const validateAgreementField = (
-    name: "agreeTerms" | "agreePrivacy" | "agreeMarketing",
-    nextValues: SignUpFormValues,
-  ) => {
+  const validateAgreementField = (name: AgreementName, nextValues: SignUpFormValues) => {
     const result = signUpSchema.safeParse(nextValues);
 
     if (result.success) {
@@ -393,70 +371,12 @@ export default function SignUpForm() {
         </Field> */}
 
         {/* 약관동의 */}
-        <AgreeArea>
-          <AgreeLabel as="div">약관동의</AgreeLabel>
-
-          <AgreeCheckbox>
-            <StyledFormControlLabel
-              isAll
-              checked={agreements.agreeAll}
-              control={
-                <Checkbox
-                  icon={<CircleIcon />}
-                  checkedIcon={<CircleCheckedIcon />}
-                  name="agreeAll"
-                  checked={agreements.agreeAll}
-                  onChange={(e) => handleAgreeAllChange(e.target.checked)}
-                />
-              }
-              label="이용약관 및 개인정보 수집 및 이용, 쇼핑정보 수신에 모두 동의합니다."
-            />
-
-            <StyledFormControlLabel
-              checked={agreements.agreeTerms}
-              control={
-                <Checkbox
-                  icon={<CircleIcon />}
-                  checkedIcon={<CircleCheckedIcon />}
-                  name="agreeTerms"
-                  checked={agreements.agreeTerms}
-                  onChange={(e) => handleAgreeItemChange("agreeTerms", e.target.checked)}
-                />
-              }
-              label="[필수] 이용약관 동의"
-            />
-            {errors.agreeTerms && <AgreeErrorText>{errors.agreeTerms}</AgreeErrorText>}
-
-            <StyledFormControlLabel
-              checked={agreements.agreePrivacy}
-              control={
-                <Checkbox
-                  icon={<CircleIcon />}
-                  checkedIcon={<CircleCheckedIcon />}
-                  name="agreePrivacy"
-                  checked={agreements.agreePrivacy}
-                  onChange={(e) => handleAgreeItemChange("agreePrivacy", e.target.checked)}
-                />
-              }
-              label="[필수] 개인정보 수집 및 이용 동의"
-            />
-            {errors.agreePrivacy && <AgreeErrorText>{errors.agreePrivacy}</AgreeErrorText>}
-
-            <StyledFormControlLabel
-              checked={agreements.agreeMarketing}
-              control={
-                <Checkbox
-                  icon={<CircleIcon />}
-                  checkedIcon={<CircleCheckedIcon />}
-                  name="agreeMarketing"
-                  checked={agreements.agreeMarketing}
-                  onChange={(e) => handleAgreeItemChange("agreeMarketing", e.target.checked)}
-                />
-              }
-              label="[선택] 광고정보 수신 동의"
-            />
-          </AgreeCheckbox>
-        </AgreeArea>
+        <AgreementFields
+          values={formValues}
+          errors={errors}
+          onToggleAll={handleAgreeAllChange}
+          onToggle={handleAgreeItemChange}
+        />
 
         <SubmitButton
           type="submit"
@@ -470,321 +390,3 @@ export default function SignUpForm() {
     </Wrap>
   );
 }
-
-// 스타일드 컴포넌트
-const Wrap = styled(Box)(({ theme }) => ({
-  maxWidth: "565px",
-  width: "100%",
-  margin: "0 auto 180px",
-  textAlign: "center",
-
-  [theme.breakpoints.down("md")]: {
-    margin: "0 auto 140px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    width: "100%",
-    margin: "0 auto 100px",
-  },
-}));
-
-const Form = styled("form")(() => ({
-  display: "block",
-}));
-
-const Title = styled(Typography)(({ theme }) => ({
-  fontWeight: 500,
-  fontSize: "2rem",
-  marginBottom: "40px",
-
-  [theme.breakpoints.down("md")]: {
-    marginBottom: "30px",
-    fontSize: "1.75rem",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    marginBottom: "20px",
-    fontSize: "1.3rem",
-  },
-}));
-
-const Field = styled(Box)(({ theme }) => ({
-  textAlign: "left",
-  marginBottom: "25px",
-  display: "flex",
-  alignItems: "center",
-
-  [theme.breakpoints.down("md")]: {
-    marginBottom: "20px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    gap: "12px",
-    flexDirection: "column",
-    alignItems: "flex-start",
-  },
-}));
-
-const Label = styled("label")(({ theme }) => ({
-  width: "125px",
-  display: "inline-block",
-  fontSize: "14px",
-  fontWeight: 500,
-  letterSpacing: "0",
-  color: theme.palette.grey[800],
-}));
-
-const InputWrap = styled("div")(({ theme }) => ({
-  width: "calc(100% - 125px)",
-  display: "flex",
-  flexWrap: "wrap",
-  gap: "12px",
-
-  [theme.breakpoints.down("md")]: {
-    width: "100%",
-  },
-}));
-
-// const Row = styled("div")(({ theme }) => ({
-//   display: "flex",
-//   gap: "12px",
-
-//   [theme.breakpoints.down("md")]: {
-//     width: "100%",
-//   },
-// }));
-
-const InputField = styled(TextField)(({ theme }) => ({
-  "& .MuiOutlinedInput-input": {
-    height: "48px",
-    padding: "15px 20px",
-    boxSizing: "border-box",
-
-    "&::placeholder": {
-      color: "#999",
-      opacity: 1,
-      fontSize: "1rem",
-    },
-  },
-
-  "& .MuiOutlinedInput-notchedOutline": {
-    border: `1px solid ${theme.palette.grey[100]}`,
-    borderRadius: "5px",
-    transition: "all .3s ease",
-  },
-
-  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": {
-    border: `1px solid ${theme.palette.primary.main}`,
-  },
-
-  "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": {
-    border: `1px solid ${theme.palette.primary.main}`,
-  },
-
-  "& .MuiFormHelperText-root": {
-    marginLeft: 0,
-  },
-
-  [theme.breakpoints.down("md")]: {
-    width: "100%",
-
-    "& .MuiOutlinedInput-input": {
-      height: "42px",
-      padding: "15px",
-    },
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    "& .MuiOutlinedInput-input": {
-      height: "38px",
-    },
-  },
-}));
-
-// const VerifyButton = styled(Button)(({ theme }) => ({
-//   width: "148px",
-//   height: "48px",
-//   color: theme.palette.grey[600],
-//   background: theme.palette.secondary.main,
-//   border: "none",
-//   borderRadius: "5px",
-//   boxShadow: "none",
-//   transition: "all .3s ease",
-
-//   "&:hover": {
-//     boxShadow: "none",
-//     transition: "all .3s ease",
-//     background: theme.palette.primary.main,
-//     color: theme.palette.background.default,
-//   },
-
-//   [theme.breakpoints.down("md")]: {
-//     height: "42px",
-//   },
-
-//   [theme.breakpoints.down("sm")]: {
-//     height: "38px",
-//   },
-// }));
-
-// const SearchAddressButton = styled(Button)(({ theme }) => ({
-//   width: "148px",
-//   height: "48px",
-//   borderRadius: "5px",
-//   border: "1px solid",
-//   boxShadow: "none",
-
-//   "&:hover": {
-//     boxShadow: "none",
-//     transition: "color .3s ease",
-//     background: theme.palette.primary.main,
-//     color: theme.palette.background.default,
-//   },
-
-//   [theme.breakpoints.down("md")]: {
-//     height: "42px",
-//   },
-
-//   [theme.breakpoints.down("sm")]: {
-//     height: "38px",
-//   },
-// }));
-
-const AgreeArea = styled(Box)(() => ({}));
-
-const AgreeLabel = styled("label")(({ theme }) => ({
-  display: "inline-block",
-  fontSize: "1rem",
-  fontWeight: 500,
-  letterSpacing: "0",
-  color: theme.palette.grey[700],
-  textAlign: "left",
-  width: "100%",
-  marginBottom: "20px",
-
-  [theme.breakpoints.down("sm")]: {
-    marginTop: "16px",
-  },
-}));
-
-const AgreeCheckbox = styled("div")(() => ({
-  display: "flex",
-  flexDirection: "column",
-  gap: "15px",
-
-  "& label span:first-of-type": {
-    borderRadius: "100%",
-  },
-}));
-
-const StyledFormControlLabel = styled(FormControlLabel, {
-  shouldForwardProp: (prop) => prop !== "checked" && prop !== "isAll",
-})<{ checked?: boolean; isAll?: boolean }>(({ theme, checked, isAll }) => ({
-  margin: 0,
-
-  "& .MuiFormControlLabel-label": {
-    color: checked
-      ? theme.palette.primary.main
-      : isAll
-        ? theme.palette.grey[700]
-        : theme.palette.grey[500],
-    textAlign: "left",
-    fontSize: "1rem",
-    transition: "all .3s ease",
-  },
-}));
-
-// 체크박스 아이콘
-const CircleIcon = styled("span")(({ theme }) => ({
-  width: "24px",
-  height: "24px",
-  borderRadius: "100%",
-  border: `1px solid ${theme.palette.grey[100]}`,
-  display: "inline-block",
-  boxSizing: "border-box",
-
-  [theme.breakpoints.down("md")]: {
-    width: "20px",
-    height: "20px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    width: "16px",
-    height: "16px",
-  },
-}));
-
-const CircleCheckedIcon = styled("span")(({ theme }) => ({
-  width: "24px",
-  height: "24px",
-  borderRadius: "50%",
-  border: `1px solid ${theme.palette.primary.main}`,
-  background: theme.palette.primary.main,
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  boxSizing: "border-box",
-
-  "&::after": {
-    content: '""',
-    width: "8px",
-    height: "8px",
-    border: "2px solid white",
-    marginBottom: "2px",
-    borderTop: "none",
-    borderLeft: "none",
-    transform: "rotate(45deg)",
-  },
-
-  [theme.breakpoints.down("md")]: {
-    width: "20px",
-    height: "20px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    width: "16px",
-    height: "16px",
-  },
-}));
-
-const AgreeErrorText = styled(Typography)(({ theme }) => ({
-  marginTop: "-8px",
-  fontSize: "0.875rem",
-  color: theme.palette.error.main,
-  textAlign: "left",
-}));
-
-const SubmitButton = styled(Button)(({ theme }) => ({
-  maxWidth: "200px",
-  position: "relative",
-  overflow: "hidden",
-  height: "48px",
-  fontSize: "1.125rem",
-  fontWeight: 500,
-  border: `1px solid ${theme.palette.primary.main}`,
-  borderRadius: "5px",
-  transition: "all .3s ease",
-  boxShadow: "none",
-  marginTop: "72px",
-
-  "&:hover": {
-    boxShadow: "none !important",
-    transition: "all .3s ease",
-    background: theme.palette.background.default,
-    color: theme.palette.primary.main,
-  },
-
-  "&.Mui-disabled": {
-    color: theme.palette.grey[400],
-    background: theme.palette.grey[100],
-    borderColor: theme.palette.grey[200],
-  },
-
-  [theme.breakpoints.down("md")]: {
-    height: "42px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    height: "38px",
-  },
-}));

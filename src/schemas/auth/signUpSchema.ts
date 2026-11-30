@@ -15,6 +15,11 @@ export const passwordSchema = z
 
 export const nameSchema = z.string().trim().min(1, "이름을 입력해주세요.");
 
+// 만 14세 미만은 가입할 수 없음 (개인정보 처리방침과 같은 기준)
+export const agreeAgeSchema = z.boolean().refine((val) => val === true, {
+  message: "만 14세 이상만 가입할 수 있습니다.",
+});
+
 export const agreeTermsSchema = z.boolean().refine((val) => val === true, {
   message: "이용약관에 동의해주세요.",
 });
@@ -38,6 +43,7 @@ export const signUpSchema = z
 
     name: nameSchema,
 
+    agreeAge: agreeAgeSchema,
     agreeTerms: agreeTermsSchema,
     agreePrivacy: agreePrivacySchema,
     agreeMarketing: z.boolean(),
@@ -48,6 +54,18 @@ export const signUpSchema = z
   });
 
 export type SignUpFormValues = z.infer<typeof signUpSchema>;
+
+// 구글 등 소셜 계정으로 처음 로그인했을 때 받는 약관 동의
+export const consentSchema = z.object({
+  name: nameSchema,
+
+  agreeAge: agreeAgeSchema,
+  agreeTerms: agreeTermsSchema,
+  agreePrivacy: agreePrivacySchema,
+  agreeMarketing: z.boolean(),
+});
+
+export type ConsentFormValues = z.infer<typeof consentSchema>;
 
 //** 프로필 변경시 유효성 검사 **//
 export type PasswordChangeFields = {
