@@ -3,6 +3,7 @@
 import { supabase } from "@/lib/supabaseClient";
 import type { SignUpFormValues } from "@/schemas/auth/signUpSchema";
 import { toProfileOptionalColumns } from "@/lib/profileOptions";
+import { saveLoginLog } from "@/lib/api/auth/saveLoginLog";
 
 type SignUpWithEmailResult = {
   userId: string;
@@ -77,6 +78,11 @@ export async function signUpWithEmail(values: SignUpFormValues): Promise<SignUpW
 
   if (agreementsError) {
     throw new Error(`user_agreements 저장 실패: ${agreementsError.message}`);
+  }
+
+  // 가입과 동시에 로그인된 경우 로그인 기록 저장 (3개월 보관)
+  if (authData.session) {
+    await saveLoginLog();
   }
 
   return {

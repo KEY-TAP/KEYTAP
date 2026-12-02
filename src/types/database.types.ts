@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_access_logs: {
+        Row: {
+          accessed_at: string
+          action: string
+          admin_id: string
+          detail: string | null
+          id: number
+          ip: string | null
+          target: string | null
+        }
+        Insert: {
+          accessed_at?: string
+          action: string
+          admin_id: string
+          detail?: string | null
+          id?: never
+          ip?: string | null
+          target?: string | null
+        }
+        Update: {
+          accessed_at?: string
+          action?: string
+          admin_id?: string
+          detail?: string | null
+          id?: never
+          ip?: string | null
+          target?: string | null
+        }
+        Relationships: []
+      }
       brands: {
         Row: {
           brand_id: number
@@ -32,6 +62,30 @@ export type Database = {
           brand_name?: string
           created_at?: string
           image_url?: string | null
+        }
+        Relationships: []
+      }
+      login_logs: {
+        Row: {
+          id: number
+          ip: string | null
+          logged_in_at: string
+          provider: string
+          user_id: string
+        }
+        Insert: {
+          id?: never
+          ip?: string | null
+          logged_in_at?: string
+          provider: string
+          user_id: string
+        }
+        Update: {
+          id?: never
+          ip?: string | null
+          logged_in_at?: string
+          provider?: string
+          user_id?: string
         }
         Relationships: []
       }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { deleteUserClient, getCurrentUserRole, updateUserRoleClient } from "@/lib/api/usersClient";
+import { logRoleChange } from "../../_common/logAdminAccess";
 import SearchField from "../../_common/_components/SearchField";
 
 // mui
@@ -91,6 +92,8 @@ export default function UserTable({ users }: Props) {
   // role 변경 (셀렉트박스 클릭 시)
   const handleRoleChange = async (userId: string, newRole: string) => {
     await updateUserRoleClient(userId, newRole);
+    // 관리자 회원 유형 변경 기록 (1년 보관)
+    await logRoleChange(userId, newRole);
     router.refresh();
   };
 
