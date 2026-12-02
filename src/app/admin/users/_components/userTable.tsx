@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { deleteUserClient, getCurrentUserRole, updateUserRoleClient } from "@/lib/api/usersClient";
-import { logRoleChange } from "../../_common/logAdminAccess";
+import { deleteUserClient, getCurrentUserId, getCurrentUserRole, updateUserRoleClient } from "@/lib/api/usersClient";
 import SearchField from "../../_common/_components/SearchField";
 
 // mui
@@ -45,6 +44,8 @@ export default function UserTable({ users }: Props) {
 
   // 현재 로그인한 유저의 role
   const [myRole, setMyRole] = useState<"user" | "admin" | "super_admin" | null>(null);
+  // 현재 로그인한 유저의 아이디 (본인 줄은 회원 유형 변경 불가)
+  const [myUserId, setMyUserId] = useState<string | null>(null);
 
   // 점 3개 메뉴 상태
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
@@ -56,6 +57,7 @@ export default function UserTable({ users }: Props) {
   // 현재 로그인한 유저 role 가져오기
   useEffect(() => {
     getCurrentUserRole().then(setMyRole);
+    getCurrentUserId().then(setMyUserId);
   }, []);
 
   const handleMenuOpen = (e: React.MouseEvent<HTMLElement>, id: string) => {
@@ -66,6 +68,18 @@ export default function UserTable({ users }: Props) {
   const handleMenuClose = () => {
     setAnchorEl(null);
     setSelectedId(null);
+  };
+
+  // 회원 유형 변경 권한 체크
+  // 본인 계정은 변경 불가 (스스로 권한을 내려 되돌릴 수 없게 되는 것 방지)
+  // admin → 정회원·관리자 계정만 변경 가능 (슈퍼관리자 지정 불가)
+  // super_admin → 본인 외 모든 계정 변경 가능
+  const canChangeRole = (targetUserId: string, targetRole: string) => {
+    if (!myUserId || targetUserId === myUserId) return false;
+    if (myRole === "super_admin") return true;
+    if (myRole === "admin" && targetRole !== "super_admin") return true;
+
+    return false;
   };
 
   // 삭제 권한 체크
@@ -92,8 +106,6 @@ export default function UserTable({ users }: Props) {
   // role 변경 (셀렉트박스 클릭 시)
   const handleRoleChange = async (userId: string, newRole: string) => {
     await updateUserRoleClient(userId, newRole);
-    // 관리자 회원 유형 변경 기록 (1년 보관)
-    await logRoleChange(userId, newRole);
     router.refresh();
   };
 
@@ -152,9 +164,11 @@ export default function UserTable({ users }: Props) {
                 회원 유형 셀렉트박스
                 클릭하면 바로 role 변경 가능
                 admin, super_admin만 변경 가능
+                일반 관리자(admin)는 정회원↔관리자만 변경 가능 (슈퍼관리자 계정은 글자로 표시)
+                본인 계정은 글자로 표시 (변경 불가)
               */}
               <RoleCell>
-                {myRole === "admin" || myRole === "super_admin" ? (
+                {canChangeRole(user.user_id, user.user_role) ? (
                   <RoleSelect
                     size="small"
                     value={user.user_role}
@@ -164,7 +178,7 @@ export default function UserTable({ users }: Props) {
 
                     <RoleMenuItem value="admin">관리자</RoleMenuItem>
 
-                    <RoleMenuItem value="super_admin">슈퍼관리자</RoleMenuItem>
+                    {myRole === "super_admin" && <RoleMenuItem value="super_admin">슈퍼관리자</RoleMenuItem>}
                   </RoleSelect>
                 ) : (
                   <DataText>{roleLabel[user.user_role] ?? user.user_role}</DataText>
