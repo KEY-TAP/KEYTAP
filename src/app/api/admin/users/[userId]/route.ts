@@ -7,6 +7,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabaseServer";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { deleteAccountWithRetention } from "@/lib/deleteAccount";
+import { getClientIp, recordAdminAccess } from "@/lib/accessLog";
 
 const canDelete = (myRole: string | undefined, targetRole: string) => {
   if (myRole === "super_admin") return true;
@@ -15,7 +16,7 @@ const canDelete = (myRole: string | undefined, targetRole: string) => {
   return false;
 };
 
-export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ userId: string }> }) {
   try {
     const { userId } = await params;
     const supabase = await createClient();
@@ -69,6 +70,15 @@ export async function DELETE(_request: NextRequest, { params }: { params: Promis
 
       return NextResponse.json({ message: "회원 삭제 중 오류가 발생했습니다." }, { status: 500 });
     }
+
+    // 관리자 회원 삭제 기록 (1년 보관)
+    await recordAdminAccess({
+      adminId: user.id,
+      action: "delete_user",
+      target: userId,
+      detail: target.user_role,
+      ip: getClientIp(request.headers),
+    });
 
     return NextResponse.json({ message: "회원이 삭제되었습니다." });
   } catch (error) {

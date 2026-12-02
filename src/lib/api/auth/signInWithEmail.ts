@@ -2,6 +2,7 @@
 
 import { supabase } from "@/lib/supabaseClient";
 import type { LoginFormValues } from "@/schemas/auth/loginSchema";
+import { saveLoginLog } from "@/lib/api/auth/saveLoginLog";
 
 type SignInWithEmailResult = {
   userId: string;
@@ -29,6 +30,9 @@ export async function signInWithEmail(values: LoginFormValues): Promise<SignInWi
   if (!data.user?.id || !data.user.email) {
     throw new Error("로그인 사용자 정보를 가져오지 못했습니다.");
   }
+
+  // 로그인 기록 저장 (3개월 보관)
+  await saveLoginLog();
 
   return {
     userId: data.user.id,
