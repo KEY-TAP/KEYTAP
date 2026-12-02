@@ -107,6 +107,66 @@ export type Database = {
         }
         Relationships: []
       }
+      privacy_purge_logs: {
+        Row: {
+          deleted_count: number
+          id: number
+          method: string
+          purged_at: string
+          reason: string
+          target: string
+        }
+        Insert: {
+          deleted_count: number
+          id?: never
+          method?: string
+          purged_at?: string
+          reason: string
+          target: string
+        }
+        Update: {
+          deleted_count?: number
+          id?: never
+          method?: string
+          purged_at?: string
+          reason?: string
+          target?: string
+        }
+        Relationships: []
+      }
+      privacy_report_logs: {
+        Row: {
+          admin_access_count: number
+          anomaly_count: number
+          error: string | null
+          id: number
+          period: string
+          purge_count: number
+          sent_at: string
+          status: string
+        }
+        Insert: {
+          admin_access_count: number
+          anomaly_count: number
+          error?: string | null
+          id?: never
+          period: string
+          purge_count: number
+          sent_at?: string
+          status: string
+        }
+        Update: {
+          admin_access_count?: number
+          anomaly_count?: number
+          error?: string | null
+          id?: never
+          period?: string
+          purge_count?: number
+          sent_at?: string
+          status?: string
+        }
+        Relationships: []
+      }
       product_images: {
         Row: {
           created_at: string
