@@ -3,6 +3,7 @@
 
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
+import { getClientIp, recordLoginLog } from "@/lib/accessLog";
 
 export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
@@ -35,6 +36,13 @@ export async function GET(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (user) {
+      // 로그인 기록 저장 (3개월 보관)
+      await recordLoginLog({
+        userId: user.id,
+        provider: user.app_metadata?.provider ?? "google",
+        ip: getClientIp(request.headers),
+      });
+
       const { data: userRow } = await supabase.from("users").select("user_id").eq("user_id", user.id).maybeSingle();
 
       // 로그인 쿠키는 그대로 두고 이동할 곳만 바꿈
