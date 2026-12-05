@@ -47,6 +47,18 @@ export default function Footer() {
             </li>
           </OwnerWrap>
 
+          {/* 약관·처리방침 (처리방침은 쉽게 알아볼 수 있도록 굵게, 개인정보 보호법 시행령 제31조) */}
+          <PolicyLinkWrap>
+            <li>
+              <Link href="/TermsPage">이용약관</Link>
+            </li>
+            <li>
+              <Link href="/PrivacyPage" className="privacy">
+                개인정보처리방침
+              </Link>
+            </li>
+          </PolicyLinkWrap>
+
           <CopyWrap>Copyright© 2026 Keytap All rights reserved.</CopyWrap>
         </LeftWrap>
 
@@ -198,6 +210,18 @@ const OwnerWrap = styled("ul")(({ theme }) => ({
     "& a": {
       fontSize: "13px",
     },
+  },
+}));
+
+// 팀원 이름 줄과 같은 모양 (처리방침만 굵고 진하게)
+const PolicyLinkWrap = styled(OwnerWrap)(({ theme }) => ({
+  "& a.privacy": {
+    fontWeight: 700,
+    color: theme.palette.grey[800],
+  },
+
+  "& a.privacy:hover": {
+    color: theme.palette.primary.main,
   },
 }));
 
