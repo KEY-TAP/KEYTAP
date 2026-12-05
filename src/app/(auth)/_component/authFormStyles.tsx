@@ -172,6 +172,34 @@ export const StyledFormControlLabel = styled(FormControlLabel, {
   },
 }));
 
+// 약관 동의 한 줄 (체크박스 + 오른쪽 '보기')
+export const AgreeRow = styled("div")(() => ({
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: "12px",
+}));
+
+// 약관 본문 '보기' (누르면 팝업, 체크 상태는 바뀌지 않음)
+export const AgreeViewButton = styled("button")(({ theme }) => ({
+  flexShrink: 0,
+  padding: "4px",
+  border: 0,
+  background: "none",
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "0.875rem",
+  color: theme.palette.grey[500],
+  textDecoration: "underline",
+  textUnderlineOffset: "3px",
+  whiteSpace: "nowrap",
+  transition: "color .3s ease",
+
+  "&:hover": {
+    color: theme.palette.primary.main,
+  },
+}));
+
 // 체크박스 아이콘
 export const CircleIcon = styled("span")(({ theme }) => ({
   width: "24px",
