@@ -44,6 +44,10 @@ export default function BrandTable({ brands }: Props) {
   // 브랜드 등록 모달 열림/닫힘 상태
   const [modalOpen, setModalOpen] = useState(false);
 
+  // 수정할 브랜드 (있으면 수정 모달 열림)
+  const [editBrand, setEditBrand] = useState<{ brandId: number; brandName: string } | null>(null);
+  const [editError, setEditError] = useState("");
+
   // 검색어 상태
   const [keyword, setKeyword] = useState("");
 
@@ -74,6 +78,14 @@ export default function BrandTable({ brands }: Props) {
     setSelectedId(null);
   };
 
+  // 메뉴에서 "수정" 클릭: 선택한 브랜드로 수정 모달 열기
+  const handleEditOpen = () => {
+    const target = brands.find((brand) => brand.brand_id === selectedId);
+    if (target) setEditBrand({ brandId: target.brand_id, brandName: target.brand_name });
+
+    handleMenuClose();
+  };
+
   const handleDelete = async () => {
     if (!selectedId) return;
 
@@ -89,6 +101,23 @@ export default function BrandTable({ brands }: Props) {
     router.refresh(); // 등록 후 목록 새로고침
   };
 
+  // 모달에서 수정 완료 후 호출되는 콜백
+  const handleEditSuccess = () => {
+    setEditBrand(null);
+    router.refresh(); // 수정 후 목록 새로고침
+  };
+
+  const handleEditError = () => {
+    setEditError("브랜드를 수정하지 못했습니다. 잠시 후 다시 시도해주세요.");
+  };
+
+  // 검색어가 있으면 브랜드명에 검색어가 포함된 브랜드만 표시
+  const filterBrands = brands.filter((brand) => {
+    if (!keyword) return true;
+
+    return brand.brand_name.toLowerCase().includes(keyword.toLowerCase());
+  });
+
   return (
     <BrandPage>
       <BrandContent>
@@ -100,7 +129,7 @@ export default function BrandTable({ brands }: Props) {
 
         {/* 검색창 */}
         <SearchArea>
-          <SearchField placeholder="상품명 검색" value={keyword} onChange={setKeyword} />
+          <SearchField placeholder="브랜드명 검색" value={keyword} onChange={setKeyword} />
         </SearchArea>
 
         {/* 브랜드 목록 */}
@@ -117,7 +146,7 @@ export default function BrandTable({ brands }: Props) {
           </TableHeader>
 
           {/* 브랜드 목록 */}
-          {brands.map((brand, index) => (
+          {filterBrands.map((brand, index) => (
             <TableRow key={brand.brand_id}>
               <RowNumber>{index + 1}</RowNumber>
 
@@ -161,6 +190,7 @@ export default function BrandTable({ brands }: Props) {
           horizontal: "right",
         }}
       >
+        <ActionMenuItem onClick={handleEditOpen}>수정</ActionMenuItem>
         <ActionMenuItem onClick={handleDelete}>삭제</ActionMenuItem>
       </ActionMenu>
 
@@ -174,6 +204,20 @@ export default function BrandTable({ brands }: Props) {
         onClose={() => setModalOpen(false)}
         onSuccess={handleRegisterSuccess}
       />
+
+      {/* 수정 모달: 열 때마다 새로 그려서 선택한 브랜드 이름으로 채움 */}
+      {editBrand && (
+        <BrandRegisterModal
+          key={editBrand.brandId}
+          open
+          editBrand={editBrand}
+          onClose={() => setEditBrand(null)}
+          onSuccess={handleEditSuccess}
+          onEditError={handleEditError}
+        />
+      )}
+
+      <AlertDialog open={editError !== ""} title="수정 실패" message={editError} onClose={() => setEditError("")} />
 
       <AlertDialog open={exportError !== ""} title="내보내기 실패" message={exportError} onClose={() => setExportError("")} />
     </BrandPage>
