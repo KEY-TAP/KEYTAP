@@ -17,7 +17,9 @@ export async function deleteBrandClient(brandId: number) {
 
 // 브랜드 수정
 export async function updateBrandClient(brandId: number, brandName: string) {
-  const { error } = await supabase.from("brands").update({ brand_name: brandName }).eq("brand_id", brandId);
+  // 권한 규칙(RLS)에 막히면 에러 없이 0건 수정으로 끝나므로, 수정된 행을 받아서 확인
+  const { data, error } = await supabase.from("brands").update({ brand_name: brandName }).eq("brand_id", brandId).select("brand_id");
 
   if (error) throw new Error(error.message);
+  if (!data || data.length === 0) throw new Error("수정된 브랜드가 없습니다.");
 }

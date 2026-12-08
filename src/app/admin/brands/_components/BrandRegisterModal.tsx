@@ -9,20 +9,46 @@ import Button from "@mui/material/Button";
 import Modal from "@mui/material/Modal";
 import IconButton from "@mui/material/IconButton";
 import CloseIcon from "@mui/icons-material/Close";
-import { createBrandClient } from "@/lib/api/brandsClient";
+import { createBrandClient, updateBrandClient } from "@/lib/api/brandsClient";
+
+// 등록 창을 수정에도 같이 씀: 수정 모드에서는 수정할 브랜드(editBrand)를 넘겨받음
+interface EditBrand {
+  brandId: number;
+  brandName: string;
+}
 
 interface Props {
   open: boolean; // BrandTable에서 내려주는 모달 열림 상태
   onClose: () => void; // 모달 닫기 함수
-  onSuccess: () => void; // 등록 완료 후 콜백 (목록 새로고침용)
+  onSuccess: () => void; // 등록·수정 완료 후 콜백 (목록 새로고침용)
+  editBrand?: EditBrand; // 있으면 수정 모드 (이름 미리 채움)
+  onEditError?: () => void; // 수정 실패 시 콜백 (실패 안내용)
 }
 
-export default function BrandRegisterModal({ open, onClose, onSuccess }: Props) {
-  const [brandName, setBrandName] = useState("");
+export default function BrandRegisterModal({ open, onClose, onSuccess, editBrand, onEditError }: Props) {
+  const isEdit = editBrand !== undefined;
+  const initialName = editBrand?.brandName ?? "";
+
+  const [brandName, setBrandName] = useState(initialName);
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async () => {
     if (!brandName.trim()) return; // 공백만 있으면 실행 안 함
+
+    if (editBrand) {
+      if (loading) return; // 엔터 연속 입력 시 중복 요청 방지
+
+      setLoading(true);
+      try {
+        await updateBrandClient(editBrand.brandId, brandName.trim());
+        onSuccess(); // 부모에게 수정 완료 알림
+      } catch {
+        onEditError?.();
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     setLoading(true);
     try {
@@ -34,8 +60,11 @@ export default function BrandRegisterModal({ open, onClose, onSuccess }: Props) 
     }
   };
 
+  // 버튼 문구: 등록/수정 + 요청 중 표시
+  const submitLabel = isEdit ? (loading ? "수정 중..." : "수정") : loading ? "등록 중..." : "등록";
+
   const handleClose = () => {
-    setBrandName(""); // 닫을 때 입력값 초기화
+    setBrandName(initialName); // 닫을 때 입력값 초기화 (수정 모드는 원래 이름으로)
     onClose();
   };
 
@@ -49,7 +78,7 @@ export default function BrandRegisterModal({ open, onClose, onSuccess }: Props) 
       <ModalBox>
         {/* 모달 헤더 */}
         <ModalHeader>
-          <ModalTitle>브랜드 등록</ModalTitle>
+          <ModalTitle>{isEdit ? "브랜드 수정" : "브랜드 등록"}</ModalTitle>
           <IconButton onClick={handleClose}>
             <CloseIcon />
           </IconButton>
@@ -63,7 +92,7 @@ export default function BrandRegisterModal({ open, onClose, onSuccess }: Props) 
             placeholder="브랜드명을 입력해주세요."
             value={brandName}
             onChange={(e) => setBrandName(e.target.value)}
-            // 엔터 키로도 등록 가능
+            // 엔터 키로도 등록·수정 가능
             onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
           />
         </ModalInputField>
@@ -74,7 +103,7 @@ export default function BrandRegisterModal({ open, onClose, onSuccess }: Props) 
             취소
           </Button>
           <Button variant="contained" onClick={handleSubmit} disabled={loading}>
-            {loading ? "등록 중..." : "등록"}
+            {submitLabel}
           </Button>
         </ButtonWrap>
       </ModalBox>
