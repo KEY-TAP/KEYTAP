@@ -16,6 +16,17 @@ export type PolicyArticle = {
 
 export type PolicyDocument = {
   title: string;
+  // 페이지 상단에 표시하는 시행일
+  effectiveDate: string;
   intro?: string;
   articles: PolicyArticle[];
+};
+
+// 처리방침 변경 공지 (시행 전까지 처리방침 페이지에 표시)
+export type PolicyRevisionNotice = {
+  title: string;
+  announcedDate: string;
+  effectiveDate: string;
+  summary: string;
+  changes: { article: string; text: string }[];
 };

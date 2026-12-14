@@ -1,11 +1,17 @@
 // 개인정보 처리방침 본문 (개인정보 보호법 제30조·시행령 제31조)
 // 실제 동작이 바뀌면 이 본문도 함께 고쳐야 함 (문서와 실제 동작이 다르면 그 자체로 위반)
 
-import type { PolicyDocument } from "./types";
-import { POLICY_EFFECTIVE_DATE } from "./effectiveDate";
+import type { PolicyArticle, PolicyDocument, PolicyRevisionNotice } from "./types";
+import {
+  PRIVACY_POLICY_EFFECTIVE_DATE,
+  PRIVACY_POLICY_REVISION_ANNOUNCED_DATE,
+  PRIVACY_POLICY_REVISION_EFFECTIVE_DATE,
+} from "./effectiveDate";
 
+// 현재 시행 중인 판 (2026-12-05판). 개정판 시행 전까지 페이지에 표시
 export const PRIVACY_POLICY: PolicyDocument = {
   title: "개인정보 처리방침",
+  effectiveDate: PRIVACY_POLICY_EFFECTIVE_DATE,
   intro:
     'Keytap(이하 "서비스")은 개인정보 보호법에 따라 이용자의 개인정보를 보호하고, 이와 관련한 고충을 신속하게 처리하기 위해 다음과 같은 처리방침을 두고 있습니다.',
   articles: [
@@ -241,8 +247,115 @@ export const PRIVACY_POLICY: PolicyDocument = {
           type: "paragraph",
           text: "이 처리방침을 바꾸면 시행 7일 전부터 서비스 화면으로 알리고, 이용자 권리에 중요한 변경은 시행 30일 전부터 알립니다.",
         },
-        { type: "bulletList", items: [`공고일: ${POLICY_EFFECTIVE_DATE}`, `시행일: ${POLICY_EFFECTIVE_DATE}`] },
+        { type: "bulletList", items: [`공고일: ${PRIVACY_POLICY_EFFECTIVE_DATE}`, `시행일: ${PRIVACY_POLICY_EFFECTIVE_DATE}`] },
       ],
     },
+  ],
+};
+
+// ---------------------------------------------------------------------------
+// 개정판 (구매 링크 반복 클릭 확인, #138)
+// 현재판에서 아래 조항만 바뀜. 나머지 조항은 현재판 그대로
+// 시행일이 지나 개정판만 남게 되면 위 현재판 본문을 개정판 내용으로 정리할 것
+// ---------------------------------------------------------------------------
+
+const REVISED_ARTICLES: Record<string, PolicyArticle> = {
+  "article-1": {
+    id: "article-1",
+    title: "제1조 개인정보의 처리 목적",
+    blocks: [
+      { type: "paragraph", text: "서비스는 다음 목적으로만 개인정보를 처리하며, 목적이 바뀌면 미리 알리고 필요한 동의를 받습니다." },
+      {
+        type: "orderedList",
+        items: [
+          "회원 관리: 가입 의사 확인, 회원 식별, 만 14세 이상 여부 확인, 부정 이용 방지, 탈퇴 처리",
+          "서비스 제공: 찜하기·비교하기 등 회원 기능 제공",
+          "서비스 개선 및 통계 분석: 성별·연령대별 이용 통계 작성(선택 항목을 입력한 경우)",
+          "이용 통계 작성: 타건음 재생 수·구매 링크 클릭 수 집계(같은 이용자의 반복 클릭 확인 포함)",
+          "광고성 정보 전송: 새 키보드 소식, 이벤트 안내(수신에 동의한 경우)",
+        ],
+      },
+    ],
+  },
+  "article-2": {
+    id: "article-2",
+    title: "제2조 처리하는 개인정보 항목",
+    blocks: [
+      {
+        type: "table",
+        headers: ["구분", "항목", "수집 방법"],
+        rows: [
+          ["필수 (이메일 가입)", "이메일, 비밀번호, 이름", "회원가입 화면"],
+          ["필수 (구글 가입)", "구글 계정 이메일, 이름", "이용자가 구글 로그인을 선택할 때 구글로부터 전달"],
+          ["선택", "성별, 출생연도", "회원가입·마이페이지"],
+          [
+            "자동 수집",
+            "서비스 이용 기록(타건음 재생, 찜, 구매 링크 클릭), 구매 링크 클릭 시 접속 IP를 알아볼 수 없게 변환한 값(로그인하지 않은 경우, 반복 클릭 확인용), 로그인 일시·접속 IP 등 접속 기록, 로그인 유지용 쿠키",
+            "서비스 이용 과정에서 자동 생성",
+          ],
+        ],
+      },
+      { type: "paragraph", text: "선택 항목을 입력하지 않아도 회원가입과 서비스 이용에 제한이 없습니다." },
+    ],
+  },
+  "article-3": {
+    id: "article-3",
+    title: "제3조 처리 및 보유 기간",
+    blocks: [
+      {
+        type: "table",
+        headers: ["항목", "보유 기간"],
+        rows: [
+          ["회원 정보(필수·선택)", "회원 탈퇴 시까지"],
+          ["탈퇴(가입 취소 포함)한 회원의 이메일", "탈퇴 후 30일(부정 이용 방지 목적, 분리 보관)"],
+          ["서비스 이용 기록", "탈퇴 시 회원과의 연결을 지우고, 개인을 알아볼 수 없는 통계로만 보관"],
+          ["구매 링크 클릭 시 접속 IP 변환값", "3개월 보관 후 자동 삭제(클릭 기록은 서비스 이용 기록과 같이 보관)"],
+          ["광고성 정보 수신 동의 기록", "동의 철회 또는 탈퇴 시까지"],
+          [
+            "접속 기록",
+            "로그인 기록(로그인 일시, 접속 IP): 3개월(통신비밀보호법), 탈퇴 후에도 3개월이 지날 때까지 보관 후 자동 삭제. 그 밖의 접속 기록은 호스팅 업체(Vercel) 시스템 로그로 1시간 보관 후 자동 삭제",
+          ],
+        ],
+      },
+    ],
+  },
+  "article-15": {
+    id: "article-15",
+    title: "제15조 처리방침의 변경",
+    blocks: [
+      {
+        type: "paragraph",
+        text: "이 처리방침을 바꾸면 시행 7일 전부터 서비스 화면으로 알리고, 이용자 권리에 중요한 변경은 시행 30일 전부터 알립니다.",
+      },
+      {
+        type: "bulletList",
+        items: [`공고일: ${PRIVACY_POLICY_REVISION_ANNOUNCED_DATE}`, `시행일: ${PRIVACY_POLICY_REVISION_EFFECTIVE_DATE}`],
+      },
+    ],
+  },
+};
+
+export const PRIVACY_POLICY_REVISED: PolicyDocument = {
+  ...PRIVACY_POLICY,
+  effectiveDate: PRIVACY_POLICY_REVISION_EFFECTIVE_DATE,
+  articles: PRIVACY_POLICY.articles.map((article) => REVISED_ARTICLES[article.id] ?? article),
+};
+
+// 시행 전까지 처리방침 페이지에 표시하는 변경 공지
+export const PRIVACY_POLICY_REVISION_NOTICE: PolicyRevisionNotice = {
+  title: "개인정보 처리방침 변경 안내",
+  announcedDate: PRIVACY_POLICY_REVISION_ANNOUNCED_DATE,
+  effectiveDate: PRIVACY_POLICY_REVISION_EFFECTIVE_DATE,
+  summary: "구매 링크 클릭 수를 정확하게 집계하기 위해, 시행일부터 아래 내용이 바뀝니다.",
+  changes: [
+    {
+      article: "제1조",
+      text: '처리 목적에 "이용 통계 작성: 타건음 재생 수·구매 링크 클릭 수 집계(같은 이용자의 반복 클릭 확인 포함)" 추가',
+    },
+    {
+      article: "제2조",
+      text: '자동 수집 항목에 "구매 링크 클릭 시 접속 IP를 알아볼 수 없게 변환한 값(로그인하지 않은 경우)" 추가',
+    },
+    { article: "제3조", text: '보유 기간에 "구매 링크 클릭 시 접속 IP 변환값: 3개월 보관 후 자동 삭제" 추가' },
   ],
 };
