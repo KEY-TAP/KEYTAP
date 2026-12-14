@@ -1,7 +1,7 @@
 // footer
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import logoImage from "../../../public/logo.png";
@@ -11,6 +11,12 @@ import notionIcon from "../../../public/notion_icon.svg";
 
 import { styled } from "@mui/material/styles";
 import AlertDialog from "@/app/admin/_common/_components/AlertDialog";
+import { isPrivacyPolicyRevisionPending } from "@/constants/policies";
+
+// 처리방침 변경 예정 여부: 서버(빌드)에서는 표시하지 않고, 브라우저에서 현재 시각으로 판단
+// (빌드 때 날짜가 고정되면 시행일이 지나도 표시가 남으므로)
+const subscribeNothing = () => () => {};
+const getRevisionPendingOnServer = () => false;
 
 const GITHUB_URL = "https://github.com/KEY-TAP/KEYTAP";
 const NOTION_URL = "https://star-celery-934.notion.site/Keytap-3017ec0bf68b80dcbe46ec71807d32b7?source=copy_link";
@@ -18,6 +24,9 @@ const NOTION_URL = "https://star-celery-934.notion.site/Keytap-3017ec0bf68b80dcb
 export default function Footer() {
   // 인스타그램 계정 준비 전까지 "준비중입니다" 안내 모달만 노출
   const [isComingSoonOpen, setIsComingSoonOpen] = useState(false);
+
+  // 처리방침 개정판 시행 전이면 "변경 예정" 표시
+  const isPrivacyRevisionPending = useSyncExternalStore(subscribeNothing, isPrivacyPolicyRevisionPending, getRevisionPendingOnServer);
 
   const handleInstagramClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
@@ -56,6 +65,7 @@ export default function Footer() {
               <Link href="/PrivacyPage" className="privacy">
                 개인정보처리방침
               </Link>
+              {isPrivacyRevisionPending && <RevisionBadge>변경 예정</RevisionBadge>}
             </li>
           </PolicyLinkWrap>
 
@@ -223,6 +233,20 @@ const PolicyLinkWrap = styled(OwnerWrap)(({ theme }) => ({
   "& a.privacy:hover": {
     color: theme.palette.primary.main,
   },
+}));
+
+// 처리방침 링크 옆 "변경 예정" 표시 (개정판 시행 전까지)
+const RevisionBadge = styled("span")(({ theme }) => ({
+  display: "inline-block",
+  marginLeft: "6px",
+  padding: "2px 6px",
+  borderRadius: "4px",
+  backgroundColor: theme.palette.common.white,
+  color: theme.palette.primary.main,
+  fontSize: "12px",
+  fontWeight: 600,
+  lineHeight: 1.4,
+  verticalAlign: "middle",
 }));
 
 const CopyWrap = styled("div")(({ theme }) => ({

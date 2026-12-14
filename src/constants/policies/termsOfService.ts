@@ -1,10 +1,11 @@
 // 이용약관 본문
 
 import type { PolicyDocument } from "./types";
-import { POLICY_EFFECTIVE_DATE } from "./effectiveDate";
+import { TERMS_EFFECTIVE_DATE } from "./effectiveDate";
 
 export const TERMS_OF_SERVICE: PolicyDocument = {
   title: "이용약관",
+  effectiveDate: TERMS_EFFECTIVE_DATE,
   articles: [
     {
       id: "article-1",
@@ -148,7 +149,7 @@ export const TERMS_OF_SERVICE: PolicyDocument = {
     {
       id: "article-12",
       title: "부칙",
-      blocks: [{ type: "bulletList", items: ["문의: keytapteam@gmail.com", `시행일: ${POLICY_EFFECTIVE_DATE}`] }],
+      blocks: [{ type: "bulletList", items: ["문의: keytapteam@gmail.com", `시행일: ${TERMS_EFFECTIVE_DATE}`] }],
     },
   ],
 };
