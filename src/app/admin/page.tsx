@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabaseServer";
+import { fetchExcludeAdminCondition } from "@/lib/api/adminRecordFilter";
 
 import DashboardLayout from "./_components/DashboardLayout";
 
@@ -25,20 +26,10 @@ const PAGE_SIZE = 1000;
 type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
 /**
- * 관리자 계정 ID 목록 (통계에서 제외용)
- * 조회에 실패하면 빈 목록 (제외 없이 집계)
- */
-async function fetchAdminUserIds(supabase: SupabaseServerClient) {
-  const { data } = await supabase.from("users").select("user_id").in("user_role", ["admin", "super_admin"]);
-
-  return (data ?? []).map((row) => row.user_id);
-}
-
-/**
  * 전체 찜 기록 조회 (인기 제품 집계용, 관리자 찜 제외)
  * 1,000행씩 나눠서 마지막까지 가져옴
  */
-async function fetchAllLikes(supabase: SupabaseServerClient, adminIdsFilter: string | null) {
+async function fetchAllLikes(supabase: SupabaseServerClient, excludeAdmin: string | null) {
   const rows: LikeRow[] = [];
 
   for (let from = 0; ; from += PAGE_SIZE) {
@@ -49,9 +40,7 @@ async function fetchAllLikes(supabase: SupabaseServerClient, adminIdsFilter: str
       .range(from, from + PAGE_SIZE - 1);
 
     // 탈퇴로 익명화된 찜(fk_user_id null)도 포함하고 관리자 찜만 제외
-    const { data, error } = adminIdsFilter
-      ? await baseQuery.or(`fk_user_id.is.null,fk_user_id.not.in.${adminIdsFilter}`)
-      : await baseQuery;
+    const { data, error } = excludeAdmin ? await baseQuery.or(excludeAdmin) : await baseQuery;
 
     if (error) return { data: null, error };
 
@@ -115,9 +104,8 @@ export default async function AdminHome() {
   // 최근 7일 각 날짜의 시작 시각 (한국 시간 00:00)
   const dayStarts = Array.from({ length: 7 }, (_, index) => new Date(sevenDaysStart.getTime() + ONE_DAY_MS * index));
 
-  // 관리자 계정 기록 제외 조건 ("id1","id2" 형식, 관리자가 없으면 null)
-  const adminIds = await fetchAdminUserIds(supabase);
-  const adminIdsFilter = adminIds.length > 0 ? `(${adminIds.map((id) => `"${id}"`).join(",")})` : null;
+  // 관리자 계정 기록 제외 조건 (관리자가 없으면 null)
+  const excludeAdmin = await fetchExcludeAdminCondition(supabase);
 
   // 기간 안의 재생 수 (비로그인 재생은 포함하고, 관리자 계정 재생은 제외)
   const countPlays = (fromISO: string, toISO: string) => {
@@ -130,7 +118,7 @@ export default async function AdminHome() {
       .gte("played_at", fromISO)
       .lt("played_at", toISO);
 
-    return adminIdsFilter ? query.or(`fk_user_id.is.null,fk_user_id.not.in.${adminIdsFilter}`) : query;
+    return excludeAdmin ? query.or(excludeAdmin) : query;
   };
 
   /**
@@ -169,7 +157,7 @@ export default async function AdminHome() {
       ),
 
       // 인기 제품 (전체 찜 기록, 관리자 계정 제외)
-      fetchAllLikes(supabase, adminIdsFilter),
+      fetchAllLikes(supabase, excludeAdmin),
     ]);
 
   /**

@@ -1,12 +1,15 @@
 import { createClient } from "@/lib/supabaseServer";
 import { Brand, EditableProduct, ProductPayload } from "@/types/product";
 import { STORAGE_CACHE_CONTROL, createStorageFileName } from "@/lib/api/storageUpload";
+import { fetchExcludeAdminCondition } from "@/lib/api/adminRecordFilter";
 
 // 상품 목록 조회 (브랜드명 포함)
+// 스위치별 재생 수(user_plays count)는 대시보드와 같은 기준으로 관리자 계정 재생을 빼고 셈
 export async function getProducts() {
   const supabase = await createClient();
+  const excludeAdmin = await fetchExcludeAdminCondition(supabase);
 
-  const { data, error } = await supabase
+  const query = supabase
     .from("products")
     .select(
       `
@@ -35,6 +38,8 @@ export async function getProducts() {
     `,
     )
     .order("created_at", { ascending: false });
+
+  const { data, error } = excludeAdmin ? await query.or(excludeAdmin, { referencedTable: "product_switches.user_plays" }) : await query;
 
   if (error) throw new Error(error.message);
   return data ?? [];
