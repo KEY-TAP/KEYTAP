@@ -2,6 +2,7 @@
 // 시트1: 상품·스위치별 누적 재생 수·구매 클릭 수 / 시트2: 월별 × 상품·스위치별 재생 수·구매 클릭 수
 
 import { supabase } from "@/lib/supabaseClient";
+import { fetchExcludeAdminCondition } from "@/lib/api/adminRecordFilter";
 import { downloadExcel, getTodayKst, toKstDate, toKstMonth, type ExcelCell } from "../../_common/exportExcel";
 
 type BrandName = { brand_name: string };
@@ -51,15 +52,18 @@ const pickOne = <T>(value: T | T[] | null | undefined) => (Array.isArray(value) 
 // Supabase는 한 번에 최대 1,000행만 돌려줘서 나눠서 끝까지 조회
 const PAGE_SIZE = 1000;
 
-async function fetchAllRows<Row>(table: "user_plays" | "purchase_clicks", columns: string) {
+// orCondition: 추가 조건 (예: 관리자 계정 기록 제외), 없으면 전체
+async function fetchAllRows<Row>(table: "user_plays" | "purchase_clicks", columns: string, orCondition: string | null = null) {
   const rows: Row[] = [];
 
   for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabase
+    const query = supabase
       .from(table)
       .select(columns)
       .order("id", { ascending: true })
       .range(from, from + PAGE_SIZE - 1);
+
+    const { data, error } = orCondition ? await query.or(orCondition) : await query;
 
     if (error) throw new Error(error.message);
 
@@ -78,8 +82,11 @@ const rowKey = (productId: number, switchId: number | null) => `${productId}:${s
 const addCount = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1);
 
 export async function exportProducts(products: ExportProduct[]) {
+  // 재생 수는 대시보드·상품 표와 같은 기준으로 관리자 계정 재생 제외 (누적 시트는 상품 표 값 사용)
+  const excludeAdmin = await fetchExcludeAdminCondition(supabase);
+
   const [plays, clicks] = await Promise.all([
-    fetchAllRows<PlayRecord>("user_plays", "fk_product_switch_id, played_at"),
+    fetchAllRows<PlayRecord>("user_plays", "fk_product_switch_id, played_at", excludeAdmin),
     fetchAllRows<ClickRecord>("purchase_clicks", "fk_product_id, fk_product_switch_id, clicked_at"),
   ]);
 
