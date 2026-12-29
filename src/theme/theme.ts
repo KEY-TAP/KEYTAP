@@ -4,6 +4,7 @@ import { createTheme } from "@mui/material/styles";
 const COLORS = {
   // Brand
   primary: "#112F78",
+  primaryDark: "#0C2259", // 주 색 호버
   secondary: "#E8E9F2",
 
   // 섹션 배경 (첫 화면 히어로 등 넓은 면에 쓰는 아주 옅은 회색)
@@ -19,27 +20,35 @@ const COLORS = {
   grey700: "#555555",
   grey800: "#333333",
   black: "#000000",
+
+  // 입력칸
+  inputBorder: "#8B8E99", // 입력칸 테두리 (흰 바탕 대비 3:1 이상)
+  placeholder: "#6B6E78", // 안내 문구 (흰 바탕 대비 4.5:1 이상)
 };
 
 /**
- * next/font로 body에 className `${inter.variable} ${jetbrains.variable} ${d2coding.variable}`
- * 이런 식으로 붙이면 아래 CSS 변수들이 살아남:
- *  - --font-inter (Inter)
- *  - --font-mono  (JetBrains Mono)
- *  - --font-d2    (D2Coding)
+ * layout.tsx에서 next/font로 body에 붙이는 CSS 변수:
+ *  - --font-pretendard (Pretendard, next/font/local)
+ *  - --font-mono       (JetBrains Mono)
  *
  * theme에서는 CSS 변수 기반으로 지정해두면 관리가 편함.
  */
 
-// palette.background에 subtle 추가 (타입 확장)
+// palette 타입 확장: background.subtle, 입력칸 색(input)
 declare module "@mui/material/styles" {
   interface TypeBackground {
     subtle: string;
   }
+  interface Palette {
+    input: { border: string; placeholder: string };
+  }
+  interface PaletteOptions {
+    input?: { border: string; placeholder: string };
+  }
 }
 
 const FONT_BASE =
-  'var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif';
+  'var(--font-pretendard), -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", Roboto, Arial, sans-serif';
 
 const baseTheme = createTheme({
   breakpoints: {
@@ -60,18 +69,23 @@ const baseTheme = createTheme({
 
   palette: {
     mode: "light",
-    primary: { main: COLORS.primary },
+    primary: { main: COLORS.primary, dark: COLORS.primaryDark },
     secondary: { main: COLORS.secondary },
 
     background: {
       default: COLORS.white,
-      paper: COLORS.secondary,
+      paper: COLORS.white, // 창·메뉴·팝업 배경 (MUI Dialog·Menu·Popover 기본 배경)
       subtle: COLORS.subtle,
     },
 
     text: {
       primary: COLORS.grey800,
-      secondary: COLORS.grey600,
+      secondary: COLORS.grey700,
+    },
+
+    input: {
+      border: COLORS.inputBorder,
+      placeholder: COLORS.placeholder,
     },
 
     divider: COLORS.grey200,
@@ -130,7 +144,7 @@ const theme = createTheme(baseTheme, {
           fontWeight: 400,
           fontSize: "1rem",
           lineHeight: "150%",
-          letterSpacing: "-0.64px",
+          letterSpacing: "-0.02em",
           fontFamily: FONT_BASE,
 
           wordBreak: "keep-all",
@@ -154,11 +168,16 @@ const theme = createTheme(baseTheme, {
         address: { fontStyle: "normal" },
         hr: { display: "none" },
 
-        // focus outline 제거
-        "input:focus, textarea:focus, button:focus": { outline: "none" },
+        // 입력칸은 테두리 색으로 포커스를 보여주므로 outline 제거
+        "input:focus, textarea:focus": { outline: "none" },
+        // 키보드로 이동할 때만 보이는 포커스 표시 (마우스 클릭 시에는 안 보임)
+        "a:focus-visible, button:focus-visible, [role='button']:focus-visible, summary:focus-visible": {
+          outline: `3px solid ${COLORS.primary}`,
+          outlineOffset: "2px",
+        },
 
         // placeholder
-        "input::placeholder, textarea::placeholder": { color: "#999" },
+        "input::placeholder, textarea::placeholder": { color: COLORS.placeholder, opacity: 1 },
 
         "select::-ms-expand": { display: "none" },
         'input[type="text"]::-ms-clear': { display: "none" },
@@ -193,7 +212,7 @@ const theme = createTheme(baseTheme, {
       styleOverrides: {
         root: {
           textTransform: "none",
-          borderRadius: 12,
+          borderRadius: 8,
           fontWeight: 600,
           transition: "all .3s ease",
         },
@@ -215,8 +234,11 @@ const theme = createTheme(baseTheme, {
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          borderRadius: 12,
+          borderRadius: 8,
           backgroundColor: COLORS.white,
+        },
+        notchedOutline: {
+          borderColor: COLORS.inputBorder,
         },
       },
     },

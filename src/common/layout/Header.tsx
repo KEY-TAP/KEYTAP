@@ -11,12 +11,8 @@ import { supabase } from "@/lib/supabaseClient";
 
 // mui
 import AppBar from "@mui/material/AppBar";
-import Toolbar from "@mui/material/Toolbar";
-import Typography from "@mui/material/Typography";
-import Container from "@mui/material/Container";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import { styled } from "@mui/material/styles";
-import { Button } from "@mui/material";
 
 // 로고
 import logoImage from "../../../public/logo.png";
@@ -77,45 +73,41 @@ export default function Header() {
 
   return (
     <HeaderWrap position="sticky" elevation={0}>
-      <Containers maxWidth={false}>
-        <HeaderInner disableGutters>
-          {/* 로고 */}
-          <LogoWrap>
-            <Link href="/MainPage" style={{ display: "flex", alignItems: "center" }}>
-              <Image src={logoImage} alt="KEY-TAP 로고" />
-            </Link>
-          </LogoWrap>
+      <HeaderInner>
+        {/* 로고 */}
+        <LogoLink href="/MainPage">
+          <Image src={logoImage} alt="KEY-TAP 로고" />
+        </LogoLink>
 
-          {/* 네브바 */}
-          {/* <Nav /> */}
+        {/* 네브바 */}
+        {/* <Nav /> */}
 
-          {/* 유저 */}
-          <UserWrap>
-            {isLogin && (
-              <UserMenuBox>
-                <ButtonWrap type="button" onClick={handleUserMenuToggle}>
-                  <PersonOutlineIcon />
-                </ButtonWrap>
+        {/* 유저 */}
+        <UserWrap>
+          {isLogin && (
+            <UserMenuBox>
+              <IconButtonWrap type="button" aria-label="내 메뉴" aria-expanded={isMenuOpen} onClick={handleUserMenuToggle}>
+                <PersonOutlineIcon />
+              </IconButtonWrap>
 
-                {isMenuOpen && (
-                  <DropdownMenu>
-                    <Link href="/MyPage" onClick={() => setIsMenuOpen(false)}>
-                      <Typography variant="body1">마이페이지</Typography>
-                    </Link>
-                    <Link href="/WishListPage" onClick={() => setIsMenuOpen(false)}>
-                      <Typography variant="body1">찜목록</Typography>
-                    </Link>
-                  </DropdownMenu>
-                )}
-              </UserMenuBox>
-            )}
+              {isMenuOpen && (
+                <DropdownMenu>
+                  <Link href="/MyPage" onClick={() => setIsMenuOpen(false)}>
+                    마이페이지
+                  </Link>
+                  <Link href="/WishListPage" onClick={() => setIsMenuOpen(false)}>
+                    찜목록
+                  </Link>
+                </DropdownMenu>
+              )}
+            </UserMenuBox>
+          )}
 
-            <ButtonWrap type="button" aria-label={isLogin ? "로그아웃" : "로그인"} onClick={handleAuthClick}>
-              <Typography variant="body2">{isLogin ? "로그아웃" : "로그인"}</Typography>
-            </ButtonWrap>
-          </UserWrap>
-        </HeaderInner>
-      </Containers>
+          <TextButton type="button" aria-label={isLogin ? "로그아웃" : "로그인"} onClick={handleAuthClick}>
+            {isLogin ? "로그아웃" : "로그인"}
+          </TextButton>
+        </UserWrap>
+      </HeaderInner>
     </HeaderWrap>
   );
 }
@@ -124,219 +116,119 @@ export default function Header() {
 const HeaderWrap = styled(AppBar)(({ theme }) => ({
   background: theme.palette.background.default,
   color: theme.palette.text.primary,
-  borderBottom: "1px solid #bbb",
+  borderBottom: `1px solid ${theme.palette.grey[100]}`,
 }));
 
-const Containers = styled(Container)(({ theme }) => ({
-  width: "90%",
-  marginRight: "auto",
-  marginLeft: "unset",
-
-  [theme.breakpoints.down("md")]: {
-    margin: "0 auto",
-  },
-
-  [theme.breakpoints.down("sm")]: {},
-}));
-
-const HeaderInner = styled(Toolbar)(({ theme }) => ({
+// 좌우 여백은 본문과 같게 10% (md 이하 5%)
+const HeaderInner = styled("div")(({ theme }) => ({
   height: "80px",
-  minHeight: "0 !important",
+  padding: "0 10%",
+  boxSizing: "border-box",
 
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
 
   [theme.breakpoints.down("md")]: {
-    height: "72px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    height: "68px",
+    padding: "0 5%",
   },
 }));
 
-const LogoWrap = styled("div")(({ theme }) => ({
-  minWidth: "200px",
-  height: "100%",
+const LogoLink = styled(Link)({
   display: "flex",
-  justifyContent: "center",
   alignItems: "center",
-
-  borderRight: "1px solid #bbb",
+  minHeight: "44px",
 
   "& img": {
-    maxWidth: "140px",
-    width: "100%",
+    width: "140px",
     height: "auto",
-    objectFit: "cover",
-
-    [theme.breakpoints.down("md")]: {
-      maxWidth: "120px",
-    },
-
-    [theme.breakpoints.down("sm")]: {
-      maxWidth: "100px",
-    },
+    display: "block",
   },
+});
 
-  [theme.breakpoints.down("md")]: {
-    minWidth: "160px",
-    justifyContent: "flex-start",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    minWidth: "120px",
-  },
-}));
-
-const UserWrap = styled("div")(({ theme }) => ({
-  marginLeft: "auto",
-  minWidth: "200px",
-  height: "100%",
+// 오른쪽 끝 버튼의 글자가 본문 오른쪽 끝선에 맞도록 안쪽 여백만큼 당김
+const UserWrap = styled("div")({
   display: "flex",
-  justifyContent: "center",
   alignItems: "center",
-  gap: "25px",
+  gap: "4px",
+  marginRight: "-16px",
+});
 
-  borderRight: "1px solid #bbb",
-
-  "& a": {
-    transition: "all .3s ease",
-
-    "& p": {
-      color: theme.palette.grey[800],
-      fontSize: "1.125rem",
-      fontWeight: "400",
-    },
-
-    "&:hover": {
-      "& p": {
-        color: theme.palette.primary.main,
-      },
-    },
-  },
-
-  [theme.breakpoints.down("md")]: {
-    borderRight: "none",
-    minWidth: "0",
-
-    gap: "20px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    gap: "16px",
-  },
-}));
-
-const ButtonWrap = styled(Button)(({ theme }) => ({
-  transition: "all .3s ease",
-  minWidth: "unset",
+const IconButtonWrap = styled("button")(({ theme }) => ({
+  width: "44px",
+  height: "44px",
   padding: 0,
+  border: 0,
+  borderRadius: "50%",
+  background: "transparent",
+  cursor: "pointer",
+  display: "grid",
+  placeItems: "center",
+  color: theme.palette.text.primary,
+  transition: "color .3s ease",
 
   "& svg": {
-    fill: theme.palette.grey[900],
-  },
-
-  "& p": {
-    color: theme.palette.grey[800],
-    fontSize: "1.125rem",
-    fontWeight: "400",
+    fontSize: "26px",
   },
 
   "&:hover": {
-    background: "none",
-
-    "& svg": {
-      fill: theme.palette.primary.main,
-    },
-
-    "& p": {
-      color: theme.palette.primary.main,
-    },
+    color: theme.palette.primary.main,
   },
 }));
 
-const UserMenuBox = styled("div")(() => ({
+const TextButton = styled("button")(({ theme }) => ({
+  height: "44px",
+  padding: "0 16px",
+  border: 0,
+  background: "transparent",
+  cursor: "pointer",
+  fontFamily: "inherit",
+  fontSize: "17px",
+  fontWeight: 400,
+  letterSpacing: "inherit",
+  color: theme.palette.text.primary,
+  transition: "color .3s ease",
+
+  "&:hover": {
+    color: theme.palette.primary.main,
+  },
+}));
+
+const UserMenuBox = styled("div")({
   position: "relative",
   display: "flex",
   alignItems: "center",
-}));
+});
 
 const DropdownMenu = styled("div")(({ theme }) => ({
   position: "absolute",
-  top: "calc(100% + 16px)",
-  left: "-50px",
-  display: "flex",
-  alignItems: "center",
-  gap: "53px",
-  padding: "13px 32px",
-  background: theme.palette.primary.main,
-  whiteSpace: "nowrap",
+  top: "50px",
+  right: 0,
   zIndex: 10,
-  borderRadius: "36px",
+  width: "150px",
+  padding: "6px",
+  boxSizing: "border-box",
+  display: "flex",
+  flexDirection: "column",
+  borderRadius: "12px",
+  background: theme.palette.background.paper,
+  boxShadow: "0 6px 24px rgba(0, 0, 0, 0.16)",
 
   "& a": {
+    height: "44px",
+    padding: "0 14px",
+    borderRadius: "8px",
+    display: "flex",
+    alignItems: "center",
+    fontSize: "15px",
+    fontWeight: 500,
+    color: theme.palette.text.primary,
     textDecoration: "none",
-    textAlign: "center",
-    position: "relative",
-
-    "&:first-of-type": {
-      "&:after": {
-        position: "absolute",
-        top: "50%",
-        right: "-26px",
-        width: "1px",
-        height: "19px",
-        transform: "translateY(-50%)",
-        display: "block",
-        content: "''",
-        background: theme.palette.background.paper,
-      },
-    },
-
-    "& p": {
-      color: theme.palette.background.default,
-      fontSize: "1rem",
-      fontWeight: "400",
-      transition: "all .3s ease",
-    },
+    transition: "color .3s ease, background-color .3s ease",
   },
 
-  "& a:hover p": {
-    fontWeight: "700",
-    transition: "all .3s ease",
-    color: theme.palette.background.default,
-  },
-
-  [theme.breakpoints.down("md")]: {
-    left: "unset",
-    right: "-310%",
-    gap: "43px",
-    padding: "13px 26px",
-
-    "& a": {
-      "&:first-of-type": {
-        "&:after": {
-          right: "-21px",
-          height: "16px",
-        },
-      },
-    },
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    gap: "37px",
-    padding: "13px 20px",
-    top: "calc(100% + 14px)",
-
-    "& a": {
-      "&:first-of-type": {
-        "&:after": {
-          right: "-18px",
-          height: "14px",
-        },
-      },
-    },
+  "& a:hover": {
+    color: theme.palette.primary.main,
+    backgroundColor: theme.palette.background.subtle,
   },
 }));
