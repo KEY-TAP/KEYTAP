@@ -4,16 +4,16 @@
 import React from "react";
 
 // mui
-import { styled, alpha } from "@mui/material/styles";
+import { styled } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 
-import MoreButton, { PillButton } from "../components/MoreButton";
+import MoreButton from "../components/MoreButton";
 
 type BottomSheetProps = {
   open: boolean;
   onToggle: () => void;
   onClose: () => void;
-  // 닫혀 있을 때 오른쪽 아래 More 버튼을 보여줄지 (제품 정보 아래 More가 보이면 false)
+  // 닫혀 있을 때 오른쪽 아래 More 버튼을 보여줄지 (제품 정보의 More가 보이면 false)
   showFloatingMore?: boolean;
   children?: React.ReactNode;
 };
@@ -29,7 +29,7 @@ export default function BottomSheet({
     <>
       <Dimmed open={open ? 1 : 0} onClick={onClose} />
 
-      {/* 닫혀 있을 때: 오른쪽 아래 More 버튼 (가운데 정보 글자를 가리지 않도록) */}
+      {/* 닫혀 있을 때: 오른쪽 아래 More 버튼 (제품 정보의 More가 화면에 안 보일 때만) */}
       <MoreButton
         variant="floating"
         onClick={onToggle}
@@ -38,12 +38,11 @@ export default function BottomSheet({
       />
 
       <SheetWrap open={open ? 1 : 0}>
-        {/* 열려 있을 때만 보이는 Close 버튼 */}
+        {/* 시트 안 오른쪽 위 Close 버튼 */}
         <CloseButton
           type="button"
           onClick={onClose}
           aria-label="Close, 다른 키보드 목록 닫기"
-          open={open ? 1 : 0}
         >
           Close
         </CloseButton>
@@ -78,41 +77,50 @@ const SheetWrap = styled("section", {
   bottom: 0,
   width: "100%",
   zIndex: 1300,
+  // 가로로 눕힌 휴대폰처럼 화면이 낮으면 시트 안에서 스크롤 (위쪽 Close 버튼이 화면 밖으로 나가지 않게)
+  maxHeight: "100dvh",
+  overflowY: "auto",
   background: theme.palette.common.white,
+  borderRadius: "20px 20px 0 0",
 
   transform: open ? "translateY(0)" : "translateY(100%)",
-  transition: "all .3s ease",
-  boxShadow: "0 -10px 30px rgba(0,0,0,0.18)",
-}));
-
-// 열려 있을 때 시트 위 가운데에 보이는 Close 버튼 (More와 같은 모양)
-const CloseButton = styled(PillButton, {
-  shouldForwardProp: (prop) => prop !== "open",
-})<{ open?: number }>(({ theme, open }) => ({
-  position: "absolute",
-  top: "-64px",
-  left: "50%",
-  transform: "translateX(-50%)",
-  boxShadow: `0 8px 20px ${alpha(theme.palette.common.black, 0.12)}`,
-
-  // 닫혀 있을 땐 숨김 (닫힌 상태는 More 버튼이 대신함)
-  opacity: open ? 1 : 0,
+  // 닫혀 있을 땐 Tab 키로 안쪽 버튼에 들어가지 않게 숨김
   visibility: open ? "visible" : "hidden",
-  pointerEvents: open ? "auto" : "none",
+  transition: "transform .3s ease, visibility .3s",
 
-  [theme.breakpoints.down("sm")]: {
-    top: "-56px",
+  "@media (prefers-reduced-motion: reduce)": {
+    transition: "none",
   },
 }));
 
-const SheetContent = styled(Box)(({ theme }) => ({
-  width: "90%",
-  overflowY: "auto",
-  padding: "24px 0",
-  boxSizing: "border-box",
-  margin: "0 auto",
+// 글자 끝이 본문 오른쪽 끝선(10% / 5%)에 맞도록 안쪽 여백만큼 당김
+const CloseButton = styled("button")(({ theme }) => ({
+  position: "absolute",
+  top: "20px",
+  right: "calc(10% - 16px)",
+  zIndex: 1,
+  height: "44px",
+  padding: "0 16px",
+  border: "none",
+  borderRadius: "8px",
+  background: "transparent",
+  color: theme.palette.primary.main,
+  fontFamily: "inherit",
+  fontSize: "16px",
+  fontWeight: 600,
+  cursor: "pointer",
+  transition: "background-color .2s ease",
 
-  [theme.breakpoints.down("sm")]: {
-    padding: "20px 0",
+  "@media (hover: hover)": {
+    "&:hover": { background: theme.palette.background.subtle },
   },
+
+  [theme.breakpoints.down("md")]: {
+    right: "calc(5% - 16px)",
+  },
+}));
+
+const SheetContent = styled(Box)(() => ({
+  width: "100%",
+  padding: "20px 0 24px",
 }));

@@ -6,7 +6,6 @@ import useEmblaCarousel from "embla-carousel-react";
 // mui
 import { styled } from "@mui/material/styles";
 import Box from "@mui/material/Box";
-import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 
 // mui icons
@@ -15,6 +14,9 @@ import ArrowRightIcon from "@mui/icons-material/ArrowRight";
 import BottomSheetCard from "./BottomSheetCard";
 import BrandFilter, { type BrandFilterProps } from "./BrandFilter";
 import { Button } from "@mui/material";
+
+// 모바일에서 카드가 이 수 이하면 화면을 채우기에 모자라 끝에서 처음으로 이어지지 않음
+const MOBILE_NO_LOOP_COUNT = 3;
 
 export type ProductCarouselItem = {
   id: number | string;
@@ -86,9 +88,14 @@ export default function ProductCarousel({
         )}
       </TopRow>
 
-      <CarouselOuter>
+      {/* 좌우 화살표는 양옆 여백 자리에 놓여 카드와 겹치지 않음 (모바일은 화살표 없이 밀어서 넘김) */}
+      <CarouselRow>
+        <ArrowButton type="button" onClick={scrollPrev} aria-label="이전 상품 보기">
+          <ArrowLeftIcon />
+        </ArrowButton>
+
         <Viewport ref={carouselRef}>
-          <Container>
+          <Container mobileEndGap={items.length <= MOBILE_NO_LOOP_COUNT ? 1 : 0}>
             {items.map((item) => (
               <Slide key={item.id}>
                 <BottomSheetCard
@@ -109,177 +116,179 @@ export default function ProductCarousel({
             ))}
           </Container>
         </Viewport>
-      </CarouselOuter>
 
-      <ArrowButton
-        type="button"
-        onClick={scrollPrev}
-        aria-label="이전 상품 보기"
-        side="left"
-      >
-        <ArrowLeftIcon />
-      </ArrowButton>
-
-      <ArrowButton
-        type="button"
-        onClick={scrollNext}
-        aria-label="다음 상품 보기"
-        side="right"
-      >
-        <ArrowRightIcon />
-      </ArrowButton>
+        <ArrowButton type="button" onClick={scrollNext} aria-label="다음 상품 보기">
+          <ArrowRightIcon />
+        </ArrowButton>
+      </CarouselRow>
 
       {/* 구매 링크가 있으면 공식몰을 새 탭으로 열고, 없으면 비활성 */}
-      {purchaseUrl ? (
-        <GotoButton
-          href={purchaseUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          variant="contained"
-          color="inherit"
-          onClick={onPurchaseClick}
-        >
-          <span>구매하러 가기</span>
-        </GotoButton>
-      ) : (
-        <GotoButton type="button" variant="contained" color="inherit" disabled>
-          <span>구매하러 가기</span>
-        </GotoButton>
-      )}
+      <BottomRow>
+        {purchaseUrl ? (
+          <GotoButton
+            href={purchaseUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            variant="contained"
+            color="inherit"
+            onClick={onPurchaseClick}
+          >
+            <span>구매하러 가기</span>
+          </GotoButton>
+        ) : (
+          <GotoButton type="button" variant="contained" color="inherit" disabled>
+            <span>구매하러 가기</span>
+          </GotoButton>
+        )}
+      </BottomRow>
     </Wrap>
   );
 }
 
 const Wrap = styled(Box)(() => ({
-  width: "90%",
-  margin: "0 auto",
+  width: "100%",
 }));
 
+// 좌우 여백은 본문과 같게 10% (md 이하 5%)
 const TopRow = styled(Box)(({ theme }) => ({
   display: "flex",
   alignItems: "center",
-  justifyContent: "space-between",
-  marginBottom: "24px",
+  minHeight: "44px",
+  padding: "0 10%",
 
   [theme.breakpoints.down("md")]: {
-    marginBottom: "20px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    marginBottom: "16px",
+    padding: "0 5%",
   },
 }));
 
 const SectionTitle = styled(Typography)(({ theme }) => ({
-  fontSize: "1.5rem",
+  fontSize: "22px",
   fontWeight: 700,
   lineHeight: 1.2,
+  letterSpacing: "-0.02em",
   color: theme.palette.text.primary,
+}));
 
-  [theme.breakpoints.down("md")]: {
-    fontSize: "1.2rem",
-  },
+const CarouselRow = styled(Box)(({ theme }) => ({
+  display: "flex",
+  alignItems: "flex-start",
+  marginTop: "12px",
 
+  // 모바일: 왼쪽은 브랜드 이름과 줄을 맞추고, 오른쪽은 화면 끝까지 채워 다음 카드가 살짝 보이게 함
   [theme.breakpoints.down("sm")]: {
-    fontSize: "1rem",
+    paddingLeft: "5%",
   },
 }));
 
-const CarouselOuter = styled(Box)(({ theme }) => ({
-  position: "relative",
-  width: "100%",
-  overflow: "clip",
+// 고른 카드의 테두리(3px)가 잘리지 않게 안쪽 여백 4px을 두고, 그만큼 바깥으로 넓힘
+const Viewport = styled("div")(({ theme }) => ({
+  flex: 1,
+  minWidth: 0,
+  margin: "0 -4px",
+  padding: "4px",
+  overflow: "hidden",
 
-  [theme.breakpoints.down("md")]: {},
+  [theme.breakpoints.down("sm")]: {
+    marginRight: 0,
+    paddingRight: 0,
+  },
+}));
 
-  // 모바일: 좌우 화살표가 카드와 겹치지 않도록 카드 영역 양옆에 여백
+// 폭을 한 화면에 보이는 카드 수(PC 5, 태블릿 3)의 배수로 맞춰 카드 폭이 소수가 되지 않게 함
+// (embla가 폭을 정수로 재서, 소수면 1px 차이로 끝에서 처음으로 이어지는 동작이 꺼질 수 있음)
+const Container = styled("div", {
+  shouldForwardProp: (prop) => prop !== "mobileEndGap",
+})<{ mobileEndGap?: number }>(({ theme, mobileEndGap }) => ({
+  display: "flex",
+  width: "round(100% + 24px, 5px)",
+  marginLeft: "-24px",
+
+  [theme.breakpoints.down("md")]: {
+    width: "round(100% + 24px, 3px)",
+  },
+
   [theme.breakpoints.down("sm")]: {
     width: "auto",
-    margin: "0 32px",
-  },
-}));
-
-const Viewport = styled("div")(() => ({
-  overflow: "hidden",
-  width: "100%",
-}));
-
-const Container = styled("div")(({ theme }) => ({
-  display: "flex",
-  marginLeft: "-28px",
-
-  [theme.breakpoints.down("md")]: {
-    marginLeft: "-20px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
     marginLeft: "-16px",
+
+    // 이어지지 않을 땐 마지막 카드가 화면 끝에 붙지 않게 본문과 같은 여백을 둠
+    "& > :last-child": {
+      marginRight: mobileEndGap ? "5vw" : 0,
+    },
   },
 }));
 
 const Slide = styled("div")(({ theme }) => ({
   flex: "0 0 20%",
   minWidth: 0,
-  paddingLeft: "28px",
+  paddingLeft: "24px",
   boxSizing: "border-box",
 
   [theme.breakpoints.down("md")]: {
     flex: "0 0 calc(100% / 3)",
-    paddingLeft: "20px",
   },
 
   [theme.breakpoints.down("sm")]: {
-    flex: "0 0 calc(100% / 2)",
+    // 카드 2장 + 다음 카드 일부
+    flex: "0 0 44%",
     paddingLeft: "16px",
   },
 }));
 
-const ArrowButton = styled(IconButton, {
-  shouldForwardProp: (prop) => prop !== "side",
-})<{ side: "left" | "right" }>(({ theme, side }) => ({
-  position: "absolute",
-  top: "50%",
-  transform: "translateY(-50%)",
-  [side]: "3%",
-  zIndex: 3,
-  width: "44px",
+// 위 여백: 카드 사진(정사각형) 높이의 가운데에 오도록 화면 폭으로 계산
+// = 사진 폭의 절반 - 버튼 높이의 절반(22px) + 캐러셀 안쪽 여백(4px)
+const ArrowButton = styled("button")(({ theme }) => ({
+  flexShrink: 0,
+  width: "10%",
   height: "44px",
+  marginTop: "calc((80vw - 96px) / 10 - 18px)",
+  padding: 0,
+  border: "none",
+  background: "transparent",
   color: theme.palette.text.primary,
-
-  "&:hover": {},
+  cursor: "pointer",
+  display: "grid",
+  placeItems: "center",
+  // 캐러셀이 양옆으로 4px 넓어진 만큼 겹치므로 버튼을 위에 둠
+  position: "relative",
+  zIndex: 1,
 
   "& svg": {
     fontSize: "32px",
   },
 
-  [theme.breakpoints.down("sm")]: {
-    [side]: "-6px",
-    width: "36px",
-    height: "36px",
+  [theme.breakpoints.down("md")]: {
+    width: "44px",
+    marginTop: "calc((100vw - 136px) / 6 - 18px)",
+  },
 
-    "& svg": {
-      fontSize: "28px",
-    },
+  [theme.breakpoints.down("sm")]: {
+    display: "none",
+  },
+}));
+
+const BottomRow = styled(Box)(({ theme }) => ({
+  display: "flex",
+  justifyContent: "flex-end",
+  padding: "12px 10% 0",
+
+  [theme.breakpoints.down("md")]: {
+    padding: "12px 5% 0",
   },
 }));
 
 const GotoButton = styled(Button)(({ theme }) => ({
   position: "relative",
   overflow: "hidden",
-  height: "40px",
-  fontSize: "1rem",
-  fontWeight: 500,
+  height: "48px",
+  padding: "0 24px",
+  fontSize: "16px",
+  letterSpacing: "-0.02em",
   border: `1px solid ${theme.palette.primary.main}`,
   background: theme.palette.primary.main,
-  borderRadius: "5px",
-  marginLeft: "auto",
-  marginTop: "16px",
 
   transition: "color .3s ease",
   boxShadow: "none",
-
-  display: "flex",
-  justifyContent: "flex-end",
 
   "&::before": {
     content: '""',
@@ -311,13 +320,13 @@ const GotoButton = styled(Button)(({ theme }) => ({
     transform: "scaleX(1)",
   },
 
-  // 구매 링크가 없는 상품: theme의 비활성 색 사용
+  // 구매 링크가 없는 상품: theme의 회색 사용
   "&.Mui-disabled": {
-    borderColor: theme.palette.action.disabledBackground,
-    background: theme.palette.action.disabledBackground,
+    borderColor: theme.palette.grey[100],
+    background: theme.palette.grey[100],
   },
 
   "&.Mui-disabled span": {
-    color: theme.palette.action.disabled,
+    color: theme.palette.grey[600],
   },
 })) as typeof Button; // 링크(href)로 쓸 때 Button 타입 유지

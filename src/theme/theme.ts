@@ -24,6 +24,11 @@ const COLORS = {
   // 입력칸
   inputBorder: "#8B8E99", // 입력칸 테두리 (흰 바탕 대비 3:1 이상)
   placeholder: "#6B6E78", // 안내 문구 (흰 바탕 대비 4.5:1 이상)
+
+  // 화면 키보드
+  keycapSide: "#CDD1DF", // 글자 키 아래쪽 옆면
+  keycapModifier: "#DFE2EE", // 기능 키(Tab, Shift 등) 윗면
+  keycapModifierSide: "#BCC2D6", // 기능 키 아래쪽 옆면
 };
 
 /**
@@ -34,16 +39,18 @@ const COLORS = {
  * theme에서는 CSS 변수 기반으로 지정해두면 관리가 편함.
  */
 
-// palette 타입 확장: background.subtle, 입력칸 색(input)
+// palette 타입 확장: background.subtle, 입력칸 색(input), 화면 키보드 색(keycap)
 declare module "@mui/material/styles" {
   interface TypeBackground {
     subtle: string;
   }
   interface Palette {
     input: { border: string; placeholder: string };
+    keycap: { side: string; modifier: string; modifierSide: string };
   }
   interface PaletteOptions {
     input?: { border: string; placeholder: string };
+    keycap?: { side: string; modifier: string; modifierSide: string };
   }
 }
 
@@ -86,6 +93,12 @@ const baseTheme = createTheme({
     input: {
       border: COLORS.inputBorder,
       placeholder: COLORS.placeholder,
+    },
+
+    keycap: {
+      side: COLORS.keycapSide,
+      modifier: COLORS.keycapModifier,
+      modifierSide: COLORS.keycapModifierSide,
     },
 
     divider: COLORS.grey200,

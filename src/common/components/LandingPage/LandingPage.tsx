@@ -3,16 +3,15 @@
 import Link from "next/link";
 import Image from "next/image";
 import Button from "@mui/material/Button";
-import ChevronRightRoundedIcon from "@mui/icons-material/ChevronRightRounded";
 import HeroSlider, { type HeroImage } from "./HeroSlider";
 
 // mui
-import { styled, alpha } from "@mui/material/styles";
+import { styled } from "@mui/material/styles";
 
 export interface LandingBrand {
   brand_id: number;
   brand_name: string;
-  // 카드 오른쪽 위 배경 이미지 (없으면 글자만 표시)
+  // 카드 사진 (없으면 옅은 회색 칸으로 자리만 채움)
   image_url: string | null;
   product_count: number;
 }
@@ -30,29 +29,24 @@ const LandingPage = ({ heroImages, brands }: Props) => {
       {/* 히어로 */}
       <HeroSection>
         <HeroText>
-          <HeroCopy>
-            <HeroTitle>
-              사기 전에,
-              <br />
-              먼저 들어보세요.
-            </HeroTitle>
-            <HeroDescription>
-              스위치마다 다른 타건음을 직접 눌러 비교하고
-              <br />
-              내 손에 맞는 키보드를 찾아보세요.
-            </HeroDescription>
-          </HeroCopy>
-          <div>
-            <StartButton
-              component={Link}
-              href="/MainPage"
-              variant="contained"
-              disableElevation
-              endIcon={<ChevronRightRoundedIcon />}
-            >
-              키보드 소리 들으러 가기
-            </StartButton>
-          </div>
+          <HeroTitle>
+            사기 전에,
+            <br />
+            먼저 들어보세요.
+          </HeroTitle>
+          <HeroDescription>
+            스위치마다 다른 타건음을 직접 눌러 비교하고
+            <br />
+            내 손에 맞는 키보드를 찾아보세요.
+          </HeroDescription>
+          <StartButton
+            component={Link}
+            href="/MainPage"
+            variant="contained"
+            disableElevation
+          >
+            키보드 소리 들으러 가기
+          </StartButton>
         </HeroText>
 
         <HeroMedia>
@@ -73,21 +67,18 @@ const LandingPage = ({ heroImages, brands }: Props) => {
               <li key={brand.brand_id}>
                 {/* 해당 브랜드가 선택된 상태로 MainPage 열기 */}
                 <BrandCard href={`/MainPage?brand=${brand.brand_id}`}>
-                  {brand.image_url && (
-                    <>
-                      {/* 장식용 배경이라 화면 낭독기에서는 읽지 않음 (카드 이름은 브랜드명) */}
-                      <BrandImage aria-hidden="true">
-                        <Image
-                          src={brand.image_url}
-                          alt=""
-                          fill
-                          sizes="(max-width: 680px) 90vw, (max-width: 980px) 45vw, 20vw"
-                        />
-                      </BrandImage>
-                      <BrandImageFade aria-hidden="true" />
-                    </>
-                  )}
-                  <BrandName>{brand.brand_name}</BrandName>
+                  {/* 장식용 사진이라 화면 낭독기에서는 읽지 않음 (카드 이름은 브랜드명) */}
+                  <BrandImage aria-hidden="true">
+                    {brand.image_url && (
+                      <Image
+                        src={brand.image_url}
+                        alt=""
+                        fill
+                        sizes="(max-width: 679px) 90vw, (max-width: 979px) 45vw, 20vw"
+                      />
+                    )}
+                  </BrandImage>
+                  <BrandName className="brand-name">{brand.brand_name}</BrandName>
                   <BrandCount>등록 제품 {brand.product_count}개</BrandCount>
                 </BrandCard>
               </li>
@@ -109,27 +100,16 @@ const LandingWrap = styled("main")(({ theme }) => ({
   wordBreak: "keep-all",
 }));
 
-// 히어로
+// 히어로: 왼쪽 글, 오른쪽 사진을 반반으로 나누고 사진은 화면 오른쪽 끝까지 채움
 const HeroSection = styled("section")(({ theme }) => ({
   width: "100%",
-  padding: "80px 10% 88px",
-  // 글과 사진을 반반으로 나눠 넓은 화면에서도 둘 사이가 크게 벌어지지 않게 함
+  minHeight: "560px",
   display: "grid",
-  gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)",
-  alignItems: "center",
-  gap: "64px",
-  boxSizing: "border-box",
+  gridTemplateColumns: "50% 50%",
   background: theme.palette.background.subtle,
 
   [theme.breakpoints.down("md")]: {
     gridTemplateColumns: "minmax(0, 1fr)",
-    alignItems: "stretch",
-    gap: "32px",
-    padding: "48px 5% 56px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    padding: "40px 5% 48px",
   },
 }));
 
@@ -137,160 +117,91 @@ const HeroText = styled("div")(({ theme }) => ({
   minWidth: 0,
   display: "flex",
   flexDirection: "column",
-  gap: "32px",
+  alignItems: "flex-start",
+  justifyContent: "center",
+  // 왼쪽 20%는 이 칸(화면의 절반) 기준 → 화면 전체로는 10%라 본문 시작점과 같음
+  padding: "64px 32px 64px 20%",
+  boxSizing: "border-box",
 
-  [theme.breakpoints.up("lg")]: {
-    gap: "40px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    gap: "24px",
-  },
-}));
-
-const HeroCopy = styled("div")(({ theme }) => ({
-  display: "flex",
-  flexDirection: "column",
-  gap: "16px",
-
-  [theme.breakpoints.up("lg")]: {
-    gap: "24px",
+  [theme.breakpoints.down("md")]: {
+    padding: "48px 5%",
   },
 }));
 
 const HeroTitle = styled("h1")(({ theme }) => ({
   margin: 0,
-  fontSize: theme.typography.h1.fontSize,
+  // 화면 폭에 맞춰 36~64px 사이에서 커짐
+  fontSize: "clamp(36px, 3.9vw, 64px)",
   fontWeight: theme.typography.h1.fontWeight,
   letterSpacing: theme.typography.h1.letterSpacing,
   lineHeight: 1.2,
   color: theme.palette.primary.main,
-
-  // 넓은 화면에서는 커진 사진에 맞춰 글자도 키움
-  [theme.breakpoints.up("lg")]: {
-    fontSize: "3.5rem",
-  },
-
-  [theme.breakpoints.up("xl")]: {
-    fontSize: "4rem",
-  },
-
-  [theme.breakpoints.down("md")]: {
-    fontSize: "2.5rem",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    fontSize: "2rem",
-  },
 }));
 
 const HeroDescription = styled("p")(({ theme }) => ({
-  margin: 0,
-  fontSize: "1.125rem",
+  margin: "24px 0 0",
+  fontSize: "20px",
   lineHeight: 1.6,
   color: theme.palette.text.primary,
-
-  [theme.breakpoints.up("lg")]: {
-    fontSize: "1.25rem",
-  },
-
-  [theme.breakpoints.up("xl")]: {
-    fontSize: "1.375rem",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    fontSize: "1rem",
-  },
 }));
 
 const StartButton = styled(Button)(({ theme }) => ({
-  minHeight: "48px",
-  padding: "0 24px",
-  fontSize: "1rem",
-
-  "& .MuiButton-endIcon": {
-    marginLeft: "4px",
-  },
+  marginTop: "40px",
+  height: "56px",
+  padding: "0 32px",
+  fontSize: "18px",
+  letterSpacing: "-0.02em",
 
   // 키보드로 이동했을 때 포커스 위치가 잘 보이도록 테두리 표시
   "&.Mui-focusVisible": {
-    outline: `2px solid ${theme.palette.primary.main}`,
-    outlineOffset: "3px",
-  },
-
-  [theme.breakpoints.up("lg")]: {
-    minHeight: "56px",
-    padding: "0 32px",
-    fontSize: "1.125rem",
+    outline: `3px solid ${theme.palette.primary.main}`,
+    outlineOffset: "2px",
   },
 
   [theme.breakpoints.down("sm")]: {
     width: "100%",
-    minHeight: "44px",
   },
 })) as typeof Button;
 
 const HeroMedia = styled("div")(() => ({
+  position: "relative",
   minWidth: 0,
+  minHeight: "320px",
 }));
 
 // 브랜드
 const BrandSection = styled("section")(({ theme }) => ({
   width: "100%",
-  padding: "80px 10%",
+  padding: "88px 10% 104px",
   boxSizing: "border-box",
   background: theme.palette.background.default,
 
   [theme.breakpoints.down("md")]: {
-    padding: "56px 5% 64px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    padding: "48px 5% 56px",
+    padding: "88px 5% 104px",
   },
 }));
 
-const BrandHeading = styled("div")(({ theme }) => ({
+const BrandHeading = styled("div")(() => ({
   display: "flex",
   flexDirection: "column",
   gap: "8px",
-  marginBottom: "32px",
-
-  [theme.breakpoints.down("sm")]: {
-    marginBottom: "24px",
-  },
+  marginBottom: "40px",
 }));
 
 const BrandTitle = styled("h2")(({ theme }) => ({
   margin: 0,
-  fontSize: "2.25rem",
+  fontSize: "36px",
   fontWeight: theme.typography.h2.fontWeight,
   letterSpacing: theme.typography.h2.letterSpacing,
-  lineHeight: 1.2,
+  lineHeight: 1.25,
   color: theme.palette.primary.main,
-
-  [theme.breakpoints.up("lg")]: {
-    fontSize: "2.5rem",
-  },
-
-  [theme.breakpoints.up("xl")]: {
-    fontSize: "2.75rem",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    fontSize: "1.875rem",
-  },
 }));
 
 const BrandDescription = styled("p")(({ theme }) => ({
   margin: 0,
-  fontSize: "1rem",
-  lineHeight: 1.5,
+  fontSize: "18px",
+  lineHeight: 1.6,
   color: theme.palette.text.primary,
-
-  [theme.breakpoints.up("lg")]: {
-    fontSize: "1.125rem",
-  },
 }));
 
 const BrandGrid = styled("ul")(({ theme }) => ({
@@ -299,11 +210,10 @@ const BrandGrid = styled("ul")(({ theme }) => ({
   listStyle: "none",
   display: "grid",
   gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-  gap: "24px",
+  gap: "40px 32px",
 
   [theme.breakpoints.down("md")]: {
     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-    gap: "16px",
   },
 
   [theme.breakpoints.down("sm")]: {
@@ -312,118 +222,47 @@ const BrandGrid = styled("ul")(({ theme }) => ({
 }));
 
 const BrandCard = styled(Link)(({ theme }) => ({
-  position: "relative",
-  overflow: "hidden",
-  height: "100%",
-  minHeight: "160px",
-  padding: "24px",
-  borderRadius: "12px",
-  border: `1px solid ${theme.palette.divider}`,
-  background: theme.palette.background.default,
   display: "flex",
   flexDirection: "column",
-  // 브랜드명은 카드 아래쪽, 등록 제품 수 바로 위에 둠 (위쪽은 배경 이미지 자리)
-  justifyContent: "flex-end",
-  gap: "6px",
+  minWidth: 0,
   textDecoration: "none",
   color: theme.palette.text.primary,
-  boxSizing: "border-box",
-  transition: "border-color .2s ease-out",
 
-  "&:hover": {
-    borderColor: theme.palette.primary.main,
-  },
-
-  // 마우스를 올리면 배경 이미지가 살짝 커짐
-  "@media (hover: hover)": {
-    "&:hover img": {
-      transform: "scale(1.05)",
-    },
-  },
-
-  "&:focus-visible": {
-    outline: `2px solid ${theme.palette.primary.main}`,
-    outlineOffset: "2px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    minHeight: "120px",
+  "&:hover .brand-name": {
+    color: theme.palette.primary.main,
+    textDecoration: "underline",
+    textUnderlineOffset: "5px",
   },
 }));
 
-// 배경 이미지 영역: 카드 왼쪽 12%부터 오른쪽 끝, 위에서 72% 높이
-const BrandImage = styled("span")(() => ({
-  position: "absolute",
-  top: 0,
-  right: 0,
-  left: "12%",
-  height: "72%",
+const BrandImage = styled("span")(({ theme }) => ({
+  position: "relative",
+  display: "block",
+  width: "100%",
+  aspectRatio: "4 / 3",
+  borderRadius: "12px",
+  overflow: "hidden",
+  background: theme.palette.background.subtle,
 
   "& img": {
     objectFit: "cover",
-    objectPosition: "60% 70%",
-    transformOrigin: "right top",
-    transition: "transform .3s ease-out",
-  },
-
-  "@media (prefers-reduced-motion: reduce)": {
-    "& img": { transition: "none" },
+    objectPosition: "60% 60%",
   },
 }));
 
-// 이미지가 왼쪽·아래로 흰 배경에 자연스럽게 사라지게 해서 글자가 잘 읽히도록 함
-// (기존 카드 높이 160px 기준: 아래 42%까지는 흰색으로 덮어 브랜드명이 이미지 위에 겹치지 않게 함)
-const BrandImageFade = styled("span")(({ theme }) => {
-  const bg = theme.palette.background.default;
-
-  return {
-    position: "absolute",
-    inset: 0,
-    background: [
-      `linear-gradient(90deg, ${bg} 0%, ${bg} 12%, ${alpha(bg, 0.55)} 30%, ${alpha(bg, 0)} 50%)`,
-      `linear-gradient(0deg, ${bg} 0%, ${bg} 42%, ${alpha(bg, 0.6)} 52%, ${alpha(bg, 0)} 66%)`,
-    ].join(", "),
-  };
-});
-
-const BrandName = styled("span")(({ theme }) => ({
-  position: "relative",
-  fontSize: "1.375rem",
+const BrandName = styled("span")(() => ({
+  marginTop: "18px",
+  fontSize: "22px",
   fontWeight: 700,
   // 굵기는 그대로 두고 기울기만 추가
   fontStyle: "italic",
-  lineHeight: 1.25,
-  color: theme.palette.text.primary,
-
-  // 4칸인데 카드 폭이 좁은 구간(980~1299px): 긴 브랜드명이 잘리지 않게 화면 폭에 맞춰 줄임
-  [theme.breakpoints.between("md", "lg")]: {
-    fontSize: "min(1.375rem, 1.75vw)",
-  },
-
-  [theme.breakpoints.up("lg")]: {
-    fontSize: "1.5rem",
-  },
-
-  [theme.breakpoints.up("xl")]: {
-    fontSize: "1.625rem",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    fontSize: "1.25rem",
-  },
+  lineHeight: 1.3,
+  overflowWrap: "anywhere",
 }));
 
 const BrandCount = styled("span")(({ theme }) => ({
-  position: "relative",
-  fontSize: "0.875rem",
-  lineHeight: 1.4,
-  color: theme.palette.text.primary,
-
-  [theme.breakpoints.up("lg")]: {
-    fontSize: "0.9375rem",
-  },
-
-  [theme.breakpoints.up("xl")]: {
-    fontSize: "1rem",
-  },
+  marginTop: "4px",
+  fontSize: "15px",
+  lineHeight: 1.5,
+  color: theme.palette.text.secondary,
 }));
