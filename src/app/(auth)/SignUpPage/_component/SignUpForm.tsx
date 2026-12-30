@@ -8,9 +8,9 @@ import { signUpSchema, type SignUpFormValues } from "@/schemas/auth/signUpSchema
 import { useSignUpMutation } from "@/hooks/auth/useSignUpMutation";
 
 // 공통 폼 스타일 / 약관 동의
-import { Wrap, Form, Title, Field, Label, InputWrap, InputField, SubmitButton } from "../../_component/authFormStyles";
-import AgreementFields, { AGREEMENT_NAMES, type AgreementName } from "../../_component/AgreementFields";
-import OptionalInfoFields from "../../_component/OptionalInfoFields";
+import { Wrap, Form, Title, Field, Label, InputField, SubmitButton } from "@/common/components/form/formStyles";
+import AgreementFields, { AGREEMENT_NAMES, type AgreementName } from "@/common/components/form/AgreementFields";
+import OptionalInfoFields from "@/common/components/form/OptionalInfoFields";
 
 // mui
 import InputAdornment from "@mui/material/InputAdornment";
@@ -206,113 +206,105 @@ export default function SignUpForm() {
 
   return (
     <Wrap aria-label="회원가입 폼">
-      <Title variant="h2">회원가입</Title>
+      <Title>회원가입</Title>
 
       {/* method="post": 페이지 준비 전에 제출돼도 입력값이 주소창(GET)에 붙지 않도록 */}
       <Form method="post" onSubmit={onSubmit}>
         {/* 아이디 */}
         <Field>
           <Label htmlFor="signup-email">아이디</Label>
-          <InputWrap>
-            <InputField
-              id="signup-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              fullWidth
-              placeholder="이메일을 입력해주세요."
-              size="small"
-              value={formValues.email}
-              onChange={handleChange("email")}
-              error={!!errors.email}
-              helperText={errors.email}
-            />
-          </InputWrap>
+          <InputField
+            id="signup-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            fullWidth
+            placeholder="이메일을 입력해주세요."
+            size="small"
+            value={formValues.email}
+            onChange={handleChange("email")}
+            error={!!errors.email}
+            helperText={errors.email}
+          />
         </Field>
 
         {/* 비밀번호 */}
         <Field>
           <Label htmlFor="signup-password">비밀번호</Label>
-          <InputWrap>
-            <InputField
-              id="signup-password"
-              name="password"
-              autoComplete="new-password"
-              fullWidth
-              placeholder="비밀번호를 입력해주세요."
-              size="small"
-              type={showPw ? "text" : "password"}
-              value={formValues.password}
-              onChange={handleChange("password")}
-              error={!!errors.password}
-              helperText={errors.password}
-              InputProps={{
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      aria-label={showPw ? "비밀번호 숨기기" : "비밀번호 보기"}
-                      onClick={() => setShowPw((v) => !v)}
-                      edge="end"
-                    >
-                      {showPw ? <VisibilityOutlinedIcon /> : <VisibilityOffOutlinedIcon />}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              }}
-            />
-          </InputWrap>
+          <InputField
+            id="signup-password"
+            name="password"
+            autoComplete="new-password"
+            fullWidth
+            placeholder="비밀번호를 입력해주세요."
+            size="small"
+            type={showPw ? "text" : "password"}
+            value={formValues.password}
+            onChange={handleChange("password")}
+            error={!!errors.password}
+            helperText={errors.password}
+            InputProps={{
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    aria-label={showPw ? "비밀번호 숨기기" : "비밀번호 보기"}
+                    onClick={() => setShowPw((v) => !v)}
+                    edge="end"
+                  >
+                    {showPw ? <VisibilityOutlinedIcon /> : <VisibilityOffOutlinedIcon />}
+                  </IconButton>
+                </InputAdornment>
+              ),
+            }}
+          />
         </Field>
 
         {/* 비밀번호 확인 */}
         <Field>
           <Label htmlFor="signup-password2">비밀번호 확인</Label>
-          <InputWrap>
-            <InputField
-              id="signup-password2"
-              name="passwordConfirm"
-              autoComplete="new-password"
-              fullWidth
-              placeholder="비밀번호를 다시 한번 입력해주세요."
-              size="small"
-              type={showPw2 ? "text" : "password"}
-              value={formValues.passwordConfirm}
-              onChange={handleChange("passwordConfirm")}
-              error={!!errors.passwordConfirm}
-              helperText={errors.passwordConfirm}
-              InputProps={{
-                endAdornment: (
-                  <InputAdornment position="end">
-                    <IconButton
-                      aria-label={showPw2 ? "비밀번호 숨기기" : "비밀번호 보기"}
-                      onClick={() => setShowPw2((v) => !v)}
-                      edge="end"
-                    >
-                      {showPw2 ? <VisibilityOutlinedIcon /> : <VisibilityOffOutlinedIcon />}
-                    </IconButton>
-                  </InputAdornment>
-                ),
-              }}
-            />
-          </InputWrap>
+          <InputField
+            id="signup-password2"
+            name="passwordConfirm"
+            autoComplete="new-password"
+            fullWidth
+            placeholder="비밀번호를 다시 한번 입력해주세요."
+            size="small"
+            type={showPw2 ? "text" : "password"}
+            value={formValues.passwordConfirm}
+            onChange={handleChange("passwordConfirm")}
+            error={!!errors.passwordConfirm}
+            helperText={errors.passwordConfirm}
+            InputProps={{
+              endAdornment: (
+                <InputAdornment position="end">
+                  <IconButton
+                    aria-label={showPw2 ? "비밀번호 숨기기" : "비밀번호 보기"}
+                    onClick={() => setShowPw2((v) => !v)}
+                    edge="end"
+                  >
+                    {showPw2 ? <VisibilityOutlinedIcon /> : <VisibilityOffOutlinedIcon />}
+                  </IconButton>
+                </InputAdornment>
+              ),
+            }}
+          />
         </Field>
 
         {/* 이름 */}
         <Field>
           <Label htmlFor="signup-name">이름</Label>
-          <InputWrap>
-            <InputField
-              id="signup-name"
-              name="name"
-              autoComplete="name"
-              fullWidth
-              placeholder="이름을 입력해주세요."
-              size="small"
-              value={formValues.name}
-              onChange={handleChange("name")}
-              error={!!errors.name}
-              helperText={errors.name}
-            />
-          </InputWrap>
+          <InputField
+            id="signup-name"
+            name="name"
+            autoComplete="name"
+            fullWidth
+            placeholder="이름을 입력해주세요."
+            size="small"
+            value={formValues.name}
+            onChange={handleChange("name")}
+            error={!!errors.name}
+            helperText={errors.name}
+          />
         </Field>
 
         {/* 성별·출생연도 (선택) */}
@@ -333,7 +325,7 @@ export default function SignUpForm() {
 
         <SubmitButton
           type="submit"
-          fullWidth
+          sx={{ mt: "12px" }}
           variant="contained"
           disabled={signUpMutation.isPending}
         >

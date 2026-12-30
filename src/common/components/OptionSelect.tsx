@@ -5,6 +5,9 @@
 import type { ComponentType } from "react";
 import type { TextFieldProps } from "@mui/material/TextField";
 import MenuItem from "@mui/material/MenuItem";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+
+import { SELECT_MENU_SX } from "./menuSx";
 
 type Option = { value: string; label: string };
 
@@ -41,21 +44,27 @@ export default function OptionSelect({
       onChange={(e) => onChange(e.target.value)}
       SelectProps={{
         displayEmpty: true,
+        IconComponent: ExpandMoreIcon,
         renderValue: (selected) => {
           const label = options.find((option) => option.value === selected)?.label;
           return label ?? <span className="option-select-placeholder">{placeholder}</span>;
         },
-        MenuProps: { PaperProps: { sx: { maxHeight: 320 } } },
+        MenuProps: { sx: SELECT_MENU_SX },
       }}
       sx={{
         // 입력칸과 같은 높이·여백을 유지하고, 오른쪽 화살표 자리를 비워 둠
         "& .MuiSelect-select": {
           display: "flex",
           alignItems: "center",
-          paddingRight: "44px !important",
+          paddingRight: "40px !important",
+        },
+        "& .MuiSelect-icon": {
+          right: "12px",
+          fontSize: "20px",
+          color: "text.primary",
         },
         "& .option-select-placeholder": {
-          color: "#999",
+          color: "input.placeholder",
         },
       }}
     >

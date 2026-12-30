@@ -15,6 +15,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
 import SourceCredit from "@/common/components/SourceCredit";
+import { SELECT_MENU_SX } from "@/common/components/menuSx";
 
 export type CompareProduct = {
   id: number;
@@ -293,30 +294,6 @@ const StyledSelect = styled(Select)(({ theme }) => ({
     color: theme.palette.text.primary,
   },
 }));
-
-// 바텀시트 브랜드 메뉴와 같은 모양
-const SELECT_MENU_SX = {
-  "& .MuiPaper-root": {
-    marginTop: "4px",
-    maxHeight: "320px",
-    borderRadius: "12px",
-    boxShadow: "0 6px 24px rgba(0, 0, 0, 0.14)",
-  },
-  "& .MuiMenu-list": { padding: "6px" },
-  "& .MuiMenuItem-root": {
-    minHeight: "44px",
-    padding: "8px 12px",
-    borderRadius: "8px",
-    fontSize: "15px",
-    fontWeight: 500,
-    letterSpacing: "-0.02em",
-    // 긴 제품·스위치 이름이 잘리지 않게 줄바꿈
-    whiteSpace: "normal",
-    "&:hover, &.Mui-focusVisible": { backgroundColor: "background.subtle" },
-  },
-  "& .MuiMenuItem-root.Mui-selected, & .MuiMenuItem-root.Mui-selected:hover, & .MuiMenuItem-root.Mui-selected.Mui-focusVisible":
-    { backgroundColor: "secondary.main" },
-} as const;
 
 const ThumbBox = styled(Box)(({ theme }) => ({
   position: "relative",

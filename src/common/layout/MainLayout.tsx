@@ -253,7 +253,7 @@ export default function MainLayout({
 
   return (
     <>
-      <MainWrap isMainPage={isMainPage} isWishListPage={pathname === "/WishListPage"}>{children}</MainWrap>
+      <MainWrap {...(PAGE_PADDING[pathname] ?? DEFAULT_PADDING)}>{children}</MainWrap>
 
       {isMainPage && (
         <Suspense fallback={null}>
@@ -304,45 +304,30 @@ function BrandParamSync({
   return null;
 }
 
+// 화면별 위아래 여백 (clamp: 화면 폭에 맞춰 최솟값~최댓값 사이에서 커짐)
+type PagePadding = { paddingTop: string; paddingBottom: string };
+
+const DEFAULT_PADDING: PagePadding = { paddingTop: "clamp(40px, 4.5vw, 64px)", paddingBottom: "104px" };
+const FORM_PADDING_TOP = "clamp(40px, 5vw, 72px)";
+
+const PAGE_PADDING: Record<string, PagePadding> = {
+  // 메인은 입력창부터 More 버튼까지 첫 화면에 들어오도록 위 여백을 줄임
+  "/MainPage": { paddingTop: "36px", paddingBottom: "72px" },
+  "/LoginPage": { paddingTop: FORM_PADDING_TOP, paddingBottom: "112px" },
+  "/SignUpPage": { paddingTop: FORM_PADDING_TOP, paddingBottom: "112px" },
+  "/ConsentPage": { paddingTop: FORM_PADDING_TOP, paddingBottom: "104px" },
+  "/MyPage": { paddingTop: FORM_PADDING_TOP, paddingBottom: "96px" },
+};
+
 const MainWrap = styled("main", {
-  shouldForwardProp: (prop) => prop !== "isMainPage" && prop !== "isWishListPage",
-})<{ isMainPage: boolean; isWishListPage: boolean }>(({ theme, isMainPage, isWishListPage }) => ({
+  shouldForwardProp: (prop) => prop !== "paddingTop" && prop !== "paddingBottom",
+})<PagePadding>(({ theme, paddingTop, paddingBottom }) => ({
   width: "100%",
   margin: "0 auto",
-  padding: "52px 10%",
+  padding: `${paddingTop} 10% ${paddingBottom}`,
   boxSizing: "border-box",
 
   [theme.breakpoints.down("md")]: {
-    padding: "40px 5%",
+    padding: `${paddingTop} 5% ${paddingBottom}`,
   },
-
-  [theme.breakpoints.down("sm")]: {
-    padding: "30px 5%",
-  },
-
-  // 메인은 입력창부터 More 버튼까지 첫 화면에 들어오도록 위 여백을 줄임 (좌우 여백은 다른 화면과 같음)
-  ...(isMainPage && {
-    padding: "36px 10% 72px",
-
-    [theme.breakpoints.down("md")]: {
-      padding: "36px 5% 72px",
-    },
-
-    [theme.breakpoints.down("sm")]: {
-      padding: "36px 5% 72px",
-    },
-  }),
-
-  // 찜 목록: 위 여백은 화면 폭에 맞춰 40~64px 사이에서 커짐
-  ...(isWishListPage && {
-    padding: "clamp(40px, 4.5vw, 64px) 10% 104px",
-
-    [theme.breakpoints.down("md")]: {
-      padding: "40px 5% 104px",
-    },
-
-    [theme.breakpoints.down("sm")]: {
-      padding: "40px 5% 104px",
-    },
-  }),
 }));
