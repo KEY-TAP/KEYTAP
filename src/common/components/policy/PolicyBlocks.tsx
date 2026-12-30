@@ -1,8 +1,8 @@
 // 처리방침·이용약관·동의 본문 블록(문단, 번호 목록, 점 목록, 표) 렌더링
-// variant: page = 처리방침·약관 페이지, dialog = 가입·동의 화면 '보기' 팝업 (글자 조금 작게)
+// variant: page = 처리방침·약관 페이지, dialog = 가입·동의 화면 '보기' 팝업 (글자 조금 작게, 표는 상자로)
 "use client";
 
-import { styled, type Theme } from "@mui/material/styles";
+import { styled } from "@mui/material/styles";
 import type { PolicyBlock } from "@/constants/policies";
 
 type Variant = "page" | "dialog";
@@ -40,10 +40,26 @@ export default function PolicyBlocks({ blocks, variant = "page" }: PolicyBlocksP
               </BulletList>
             );
           case "table":
+            // 팝업은 폭이 좁아 표 대신 "항목 이름 → 내용"으로 쌓아서 보여줌
+            if (variant === "dialog") {
+              return (
+                <DefinitionBox key={index}>
+                  {block.rows.flatMap((row, rowIndex) =>
+                    row.map((cell, cellIndex) => (
+                      <div key={`${rowIndex}-${cellIndex}`}>
+                        <dt>{block.headers[cellIndex]}</dt>
+                        <dd>{cell}</dd>
+                      </div>
+                    )),
+                  )}
+                </DefinitionBox>
+              );
+            }
+
             return (
               // 표가 화면보다 넓으면 옆으로 밀어서 보기
               <TableScroll key={index}>
-                <Table variant={variant}>
+                <Table>
                   <thead>
                     <tr>
                       {block.headers.map((header) => (
@@ -75,27 +91,18 @@ export default function PolicyBlocks({ blocks, variant = "page" }: PolicyBlocksP
 
 const shouldForwardProp = (prop: PropertyKey) => prop !== "variant";
 
-// 본문 글자색: 페이지는 기존 회색, 팝업은 흰 배경에 진한 글자로 깔끔하게
-const textColor = (theme: Theme, variant: Variant) =>
-  variant === "page" ? theme.palette.grey[700] : theme.palette.grey[800];
-
 const Paragraph = styled("p", { shouldForwardProp })<{ variant: Variant }>(({ theme, variant }) => ({
   margin: "0 0 12px",
-  fontSize: variant === "page" ? "15px" : "14px",
-  lineHeight: 1.7,
-  color: textColor(theme, variant),
-
-  [theme.breakpoints.down("sm")]: {
-    fontSize: "13px",
-  },
+  fontSize: variant === "page" ? "16px" : "15px",
+  lineHeight: variant === "page" ? 1.75 : 1.7,
+  color: theme.palette.text.secondary,
 }));
 
 const listItemBase = (variant: Variant) => ({
   position: "relative" as const,
   paddingLeft: "22px",
-  marginBottom: "6px",
-  fontSize: variant === "page" ? "15px" : "14px",
-  lineHeight: 1.7,
+  fontSize: variant === "page" ? "16px" : "15px",
+  lineHeight: variant === "page" ? 1.85 : 1.7,
 });
 
 const OrderedList = styled("ol", { shouldForwardProp })<{ variant: Variant }>(({ theme, variant }) => ({
@@ -105,18 +112,13 @@ const OrderedList = styled("ol", { shouldForwardProp })<{ variant: Variant }>(({
   "& li": {
     ...listItemBase(variant),
     counterIncrement: "policy-item",
-    color: textColor(theme, variant),
+    color: theme.palette.text.secondary,
 
     "&::before": {
       content: 'counter(policy-item) "."',
       position: "absolute",
       left: 0,
-      color: theme.palette.grey[600],
     },
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    "& li": { fontSize: "13px" },
   },
 }));
 
@@ -126,7 +128,7 @@ const BulletList = styled("ul", { shouldForwardProp })<{ variant: Variant }>(({ 
   "& li": {
     ...listItemBase(variant),
     paddingLeft: "14px",
-    color: textColor(theme, variant),
+    color: theme.palette.text.secondary,
 
     "&::before": {
       content: '""',
@@ -139,43 +141,55 @@ const BulletList = styled("ul", { shouldForwardProp })<{ variant: Variant }>(({ 
       backgroundColor: theme.palette.grey[500],
     },
   },
+}));
 
-  [theme.breakpoints.down("sm")]: {
-    "& li": { fontSize: "13px" },
+const DefinitionBox = styled("dl")(({ theme }) => ({
+  margin: "0 0 14px",
+  padding: "16px 18px",
+  borderRadius: "12px",
+  background: theme.palette.background.subtle,
+  display: "flex",
+  flexDirection: "column",
+  gap: "12px",
+
+  "& dt": {
+    fontSize: "14px",
+    fontWeight: 600,
+    color: theme.palette.text.primary,
+  },
+  "& dd": {
+    margin: "2px 0 0",
+    fontSize: "15px",
+    lineHeight: 1.7,
+    color: theme.palette.text.secondary,
   },
 }));
 
 const TableScroll = styled("div")(() => ({
   overflowX: "auto",
-  margin: "4px 0 12px",
+  margin: "16px 0 12px",
 }));
 
-const Table = styled("table", { shouldForwardProp })<{ variant: Variant }>(({ theme, variant }) => ({
+const Table = styled("table")(({ theme }) => ({
   width: "100%",
-  minWidth: variant === "page" ? "520px" : "480px",
+  minWidth: "600px",
   borderCollapse: "collapse",
-  borderTop: `2px solid ${theme.palette.grey[800]}`,
-  fontSize: variant === "page" ? "14px" : "13px",
+  fontSize: "15px",
 
   "& th": {
-    padding: variant === "page" ? "12px 14px" : "10px 12px",
-    backgroundColor: variant === "page" ? theme.palette.background.subtle : theme.palette.background.default,
-    borderBottom: `1px solid ${theme.palette.grey[200]}`,
+    padding: "12px 16px",
+    background: theme.palette.background.subtle,
     fontWeight: 600,
-    color: variant === "page" ? theme.palette.grey[800] : theme.palette.grey[900],
+    color: theme.palette.text.primary,
     textAlign: "left",
     whiteSpace: "nowrap",
   },
 
   "& td": {
-    padding: variant === "page" ? "12px 14px" : "10px 12px",
-    borderBottom: `1px solid ${theme.palette.grey[200]}`,
-    color: textColor(theme, variant),
+    padding: "14px 16px",
+    borderBottom: `1px solid ${theme.palette.grey[100]}`,
+    color: theme.palette.text.secondary,
     verticalAlign: "top",
     lineHeight: 1.6,
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    fontSize: "12px",
   },
 }));
