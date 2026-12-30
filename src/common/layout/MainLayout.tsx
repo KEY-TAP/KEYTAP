@@ -253,7 +253,7 @@ export default function MainLayout({
 
   return (
     <>
-      <MainWrap isMainPage={isMainPage}>{children}</MainWrap>
+      <MainWrap isMainPage={isMainPage} isWishListPage={pathname === "/WishListPage"}>{children}</MainWrap>
 
       {isMainPage && (
         <Suspense fallback={null}>
@@ -305,8 +305,8 @@ function BrandParamSync({
 }
 
 const MainWrap = styled("main", {
-  shouldForwardProp: (prop) => prop !== "isMainPage",
-})<{ isMainPage: boolean }>(({ theme, isMainPage }) => ({
+  shouldForwardProp: (prop) => prop !== "isMainPage" && prop !== "isWishListPage",
+})<{ isMainPage: boolean; isWishListPage: boolean }>(({ theme, isMainPage, isWishListPage }) => ({
   width: "100%",
   margin: "0 auto",
   padding: "52px 10%",
@@ -330,6 +330,19 @@ const MainWrap = styled("main", {
 
     [theme.breakpoints.down("sm")]: {
       padding: "36px 5% 72px",
+    },
+  }),
+
+  // 찜 목록: 위 여백은 화면 폭에 맞춰 40~64px 사이에서 커짐
+  ...(isWishListPage && {
+    padding: "clamp(40px, 4.5vw, 64px) 10% 104px",
+
+    [theme.breakpoints.down("md")]: {
+      padding: "40px 5% 104px",
+    },
+
+    [theme.breakpoints.down("sm")]: {
+      padding: "40px 5% 104px",
     },
   }),
 }));

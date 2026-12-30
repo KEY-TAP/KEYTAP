@@ -7,9 +7,7 @@ import { useRouter } from "next/navigation";
 import { styled } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Typography from "@mui/material/Typography";
 import Snackbar from "@mui/material/Snackbar";
-import Alert from "@mui/material/Alert";
 
 // components
 import CompareModal, { type CompareProduct } from "./CompareModal";
@@ -157,60 +155,51 @@ export default function FavoriteList({ products }: Props) {
 
   return (
     <PageWrap>
-      <Inner>
-        <TopBar>
-          <TitleWrap>
-            <TitleBar />
-            <TitleText variant="h2">찜 목록</TitleText>
-          </TitleWrap>
+      <TopBar>
+        <TitleText>찜 목록</TitleText>
 
-          <ButtonRow>
-            {/* 찜목록에서 메인페이지로 돌아가는 버튼 */}
-            <CompareButton
-              type="button"
-              variant="contained"
-              disableElevation
-              onClick={() => router.push("/MainPage")}
-            >
-              메인으로
-            </CompareButton>
+        <ButtonRow>
+          {/* 찜목록에서 메인페이지로 돌아가는 버튼 */}
+          <HomeButton type="button" variant="outlined" onClick={() => router.push("/MainPage")}>
+            메인으로
+          </HomeButton>
 
-            <CompareButton
-              type="button"
-              variant="contained"
-              disableElevation
-              onClick={handleOpenCompare}
-            >
-              한 눈에 비교하기
-            </CompareButton>
-          </ButtonRow>
-        </TopBar>
+          {/* 찜한 제품이 없으면 비교할 것이 없으므로 비활성 */}
+          <CompareButton
+            type="button"
+            variant="contained"
+            disableElevation
+            disabled={!hasItems}
+            onClick={handleOpenCompare}
+          >
+            한눈에 비교하기
+          </CompareButton>
+        </ButtonRow>
+      </TopBar>
 
-        {hasItems ? (
-          <GridList>
-            {items.map((item) => (
-              <CardItem key={item.product_id}>
-                <ProductCard
-                  imageSrc={item.image_url ?? undefined}
-                  title={item.product_name}
-                  showCheck
-                  showLike
-                  defaultChecked={false}
-                  defaultLiked
-                  onCheckChange={(checked) =>
-                    handleCheckChange(item.product_id, checked)
-                  }
-                  onLikeChange={(liked) => {
-                    if (!liked) handleUnlike(item.product_id);
-                  }}
-                />
-              </CardItem>
-            ))}
-          </GridList>
-        ) : (
-          <EmptyText>담겨 있는 상품이 없습니다</EmptyText>
-        )}
-      </Inner>
+      {hasItems ? (
+        <GridList>
+          {items.map((item) => (
+            <ProductCard
+              key={item.product_id}
+              imageSrc={item.image_url ?? undefined}
+              title={item.product_name}
+              showCheck
+              showLike
+              defaultChecked={false}
+              defaultLiked
+              onCheckChange={(checked) =>
+                handleCheckChange(item.product_id, checked)
+              }
+              onLikeChange={(liked) => {
+                if (!liked) handleUnlike(item.product_id);
+              }}
+            />
+          ))}
+        </GridList>
+      ) : (
+        <EmptyText>담겨 있는 상품이 없습니다</EmptyText>
+      )}
 
       <CompareModal
         key={compareModalKey}
@@ -220,176 +209,109 @@ export default function FavoriteList({ products }: Props) {
         options={compareOptions}
       />
 
-      <Snackbar
+      <ToastBar
         open={isToastOpen}
         autoHideDuration={2500}
         onClose={handleCloseToast}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert onClose={handleCloseToast} severity="warning" variant="filled">
-          최대 3개까지만 선택할 수 있습니다.
-        </Alert>
-      </Snackbar>
+        message="최대 3개까지만 선택할 수 있습니다."
+      />
     </PageWrap>
   );
 }
 
-const PageWrap = styled(Box)(({ theme }) => ({
+// 위아래·좌우 여백은 MainLayout의 MainWrap에서 줌
+const PageWrap = styled(Box)(() => ({
   width: "100%",
-  backgroundColor: theme.palette.common.white,
 }));
 
-const Inner = styled(Box)(() => ({
-  width: "100%",
-  margin: "0 auto",
-  padding: "0 0 120px",
-}));
-
-const TopBar = styled(Box)(({ theme }) => ({
+const TopBar = styled(Box)(() => ({
   display: "flex",
+  flexWrap: "wrap",
   alignItems: "center",
   justifyContent: "space-between",
-  marginBottom: "42px",
-
-  [theme.breakpoints.down("md")]: {
-    marginBottom: "35px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    marginBottom: "20px",
-    flexDirection: "column",
-    alignItems: "flex-start",
-  },
+  gap: "16px 24px",
+  marginBottom: "36px",
 }));
 
-const TitleWrap = styled(Box)(({ theme }) => ({
-  display: "flex",
-  alignItems: "center",
-  gap: "14px",
-
-  [theme.breakpoints.down("md")]: {
-    gap: "11px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    gap: "8px",
-  },
+const TitleText = styled("h1")(({ theme }) => ({
+  margin: 0,
+  fontSize: "clamp(30px, 2.5vw, 36px)",
+  fontWeight: 700,
+  lineHeight: 1.3,
+  letterSpacing: "-0.02em",
+  color: theme.palette.primary.main,
 }));
 
-const TitleBar = styled("span")(({ theme }) => ({
-  display: "inline-block",
-  width: "3px",
-  height: "24px",
-  backgroundColor: theme.palette.primary.main,
-
-  [theme.breakpoints.down("md")]: {
-    height: "20px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    width: "2px",
-    height: "16px",
-  },
-}));
-
-const TitleText = styled(Typography)(({ theme }) => ({
-  fontSize: "1.5rem",
-  fontWeight: 500,
-  lineHeight: 1,
-  letterSpacing: "-0.04em",
-  color: "#000000",
-
-  [theme.breakpoints.down("md")]: {
-    fontSize: "1.2rem",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    fontSize: "1.0rem",
-  },
-}));
-
-const CompareButton = styled(Button)(({ theme }) => ({
-  minWidth: "140px",
-  height: "40px",
-  padding: "0 20px",
-  backgroundColor: theme.palette.secondary.main,
-  color: theme.palette.grey[800],
-  fontSize: "1rem",
-  fontWeight: 500,
-  borderRadius: "8px",
-  boxShadow: "none",
-  transition: "all .3s ease",
-  "&:hover": {
-    backgroundColor: theme.palette.primary.main,
-    color: theme.palette.background.default,
-    transition: "all .3s ease",
-    boxShadow: "none",
-  },
-
-  [theme.breakpoints.down("md")]: {},
-
-  [theme.breakpoints.down("sm")]: {
-    marginLeft: "auto",
-  },
-}));
-
-// 상단 버튼들 (메인으로 / 한 눈에 비교하기)
-const ButtonRow = styled(Box)(({ theme }) => ({
+// 상단 버튼들 (메인으로 / 한눈에 비교하기)
+const ButtonRow = styled(Box)(() => ({
   display: "flex",
   alignItems: "center",
   gap: "10px",
+}));
 
-  [theme.breakpoints.down("sm")]: {
-    width: "100%",
-    gap: "8px",
+const TopButton = styled(Button)(() => ({
+  height: "48px",
+  padding: "0 24px",
+  fontSize: "16px",
+  letterSpacing: "normal",
+  whiteSpace: "nowrap",
+}));
 
-    // 모바일에선 두 버튼을 같은 너비로 나눠서 좁은 화면에서도 안 넘치게
-    "& > button": {
-      flex: 1,
-      minWidth: 0,
-      marginLeft: 0,
-      padding: "0 12px",
-    },
+const HomeButton = styled(TopButton)(({ theme }) => ({
+  borderColor: theme.palette.input.border,
+  color: theme.palette.text.primary,
+
+  "&:hover": {
+    borderColor: theme.palette.primary.main,
+    backgroundColor: theme.palette.background.subtle,
+  },
+}));
+
+const CompareButton = styled(TopButton)(({ theme }) => ({
+  "&.Mui-disabled": {
+    backgroundColor: theme.palette.grey[100],
+    color: theme.palette.grey[600],
   },
 }));
 
 const GridList = styled(Box)(({ theme }) => ({
   display: "grid",
   gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-  columnGap: "25px",
-  rowGap: "25px",
+  gap: "40px 28px",
 
   [theme.breakpoints.down("md")]: {
     gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-    columnGap: "20px",
-    rowGap: "20px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    gridTemplateColumns: "repeat(1, minmax(0, 1fr))",
-    columnGap: "15px",
-    rowGap: "15px",
+    gap: "28px 16px",
   },
 }));
 
-const CardItem = styled(Box)(() => ({
-  width: "100%",
-}));
-
-const EmptyText = styled(Typography)(({ theme }) => ({
-  padding: "120px 0",
+const EmptyText = styled("p")(({ theme }) => ({
+  margin: "120px 0",
   textAlign: "center",
-  fontSize: "1.5rem",
-  fontWeight: 500,
+  fontSize: "17px",
   color: theme.palette.text.secondary,
+}));
 
-  [theme.breakpoints.down("md")]: {
-    padding: "80px 0",
-    fontSize: "1.2rem",
+// 화면 아래 가운데에 잠깐 떴다 사라지는 안내
+const ToastBar = styled(Snackbar)(({ theme }) => ({
+  // MUI 기본값(화면 폭별 위치, 모바일에서 양옆으로 늘어남)보다 우선하도록 &&로 지정
+  "&&": { bottom: "32px" },
+
+  "& .MuiSnackbarContent-root": {
+    minWidth: 0,
+    flexGrow: 0,
+    padding: "14px 22px",
+    borderRadius: "12px",
+    backgroundColor: theme.palette.grey[800],
+    boxShadow: "none",
+    color: theme.palette.common.white,
+    fontSize: "15px",
+    fontWeight: 500,
+    letterSpacing: "-0.02em",
   },
 
-  [theme.breakpoints.down("sm")]: {
-    padding: "40px 0",
-    fontSize: "1rem",
+  "& .MuiSnackbarContent-message": {
+    padding: 0,
   },
 }));
