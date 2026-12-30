@@ -5,9 +5,8 @@ import { useState } from "react";
 import Image from "next/image";
 
 // mui
-import { styled, alpha } from "@mui/material/styles";
+import { styled } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
-import FavoriteIcon from "@mui/icons-material/Favorite";
 
 type ProductCardProps = {
   imageSrc?: string;
@@ -79,15 +78,15 @@ export default function BottomSheetCard({
         {showCheck && (
           <CheckButton
             type="button"
-            active={checked ? 1 : 0}
             onClick={handleToggleCheck}
-            aria-label={checked ? "선택 해제" : "선택"}
+            aria-label={`${title} 선택`}
+            aria-pressed={checked}
           >
-            {checked && <CheckMark />}
+            <CheckBox active={checked ? 1 : 0}>{checked && <CheckIcon />}</CheckBox>
           </CheckButton>
         )}
 
-        <ThumbInner>
+        <ThumbInner active={checked ? 1 : 0}>
           <StyledImage
             src={imageSrc}
             alt={title}
@@ -99,24 +98,22 @@ export default function BottomSheetCard({
         {showLike && (
           <LikeButton
             type="button"
-            active={liked ? 1 : 0}
             onClick={handleToggleLike}
-            aria-label={liked ? "찜 해제" : "찜"}
+            aria-label={`${title} 찜`}
+            aria-pressed={liked}
           >
-            <FavoriteIcon />
+            <LikeCircle active={liked ? 1 : 0}>
+              <HeartIcon filled={liked} />
+            </LikeCircle>
           </LikeButton>
         )}
       </ThumbArea>
 
       <InfoArea>
-        <TitleText>{title}</TitleText>
+        <TitleText active={checked ? 1 : 0}>{title}</TitleText>
 
         {displayTags.length > 0 ? (
-          <TagList>
-            {displayTags.map((tag) => (
-              <TagBadge key={tag}>{tag}</TagBadge>
-            ))}
-          </TagList>
+          displayTags.map((tag) => <TagBadge key={tag}>{tag}</TagBadge>)
         ) : formattedPrice ? (
           <PriceText>{formattedPrice}</PriceText>
         ) : null}
@@ -124,6 +121,25 @@ export default function BottomSheetCard({
     </CardWrap>
   );
 }
+
+function CheckIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" aria-hidden="true">
+      <path d="M5 12l5 5 9-10" />
+    </svg>
+  );
+}
+
+function HeartIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M12 21s-7-4.4-9.3-8.6C1 9 3 5 6.6 5c2.1 0 3.4 1.2 5.4 3.3C14 6.2 15.3 5 17.4 5 21 5 23 9 21.3 12.4 19 16.6 12 21 12 21z" />
+    </svg>
+  );
+}
+
+type ActiveProps = { active?: number };
+const activeOption = { shouldForwardProp: (prop: PropertyKey) => prop !== "active" };
 
 const CardWrap = styled("div")(() => ({
   width: "100%",
@@ -134,90 +150,84 @@ const ThumbArea = styled("dl")(() => ({
   margin: "0px",
 }));
 
-const ThumbInner = styled("div")(({ theme }) => ({
+// 고른 제품은 사진 둘레에 primary 테두리 (box-shadow라 사진 크기가 안 바뀜)
+const ThumbInner = styled("div", activeOption)<ActiveProps>(({ theme, active }) => ({
   position: "relative",
   width: "100%",
   aspectRatio: "1 / 1",
   overflow: "hidden",
-  background: theme.palette.grey[200],
+  borderRadius: "12px",
+  background: theme.palette.background.subtle,
+  boxShadow: active ? `0 0 0 3px ${theme.palette.primary.main}` : "none",
 }));
 
 const StyledImage = styled(Image)(() => ({
   objectFit: "cover",
 }));
 
-const CheckButton = styled("button", {
-  shouldForwardProp: (prop) => prop !== "active",
-})<{ active?: number }>(({ theme, active }) => ({
+// 체크·찜 버튼: 보이는 크기보다 누르는 영역(44px)을 넓게 둠
+const ThumbButton = styled("button")(() => ({
   position: "absolute",
-  top: "8px",
-  left: "8px",
   zIndex: 2,
-  width: "32px",
-  height: "32px",
+  width: "44px",
+  height: "44px",
+  padding: 0,
   border: "none",
-  padding: "0px",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  cursor: "pointer",
-  background: active ? theme.palette.grey[600] : theme.palette.common.white,
-  color: theme.palette.common.white,
-}));
-
-const CheckMark = styled("span")(() => ({
-  position: "relative",
-  display: "inline-block",
-  width: "10px",
-  height: "10px",
-  border: "2px solid currentColor",
-  borderTop: "none",
-  borderLeft: "none",
-  transform: "rotate(45deg)",
-  boxSizing: "border-box",
-  marginBottom: "2px",
-}));
-
-const LikeButton = styled("button", {
-  shouldForwardProp: (prop) => prop !== "active",
-})<{ active?: number }>(({ active }) => ({
-  position: "absolute",
-  right: "8px",
-  bottom: "8px",
-  zIndex: 2,
-  width: "32px",
-  height: "32px",
-  border: "none",
-  padding: "0px",
   background: "transparent",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
+  display: "grid",
+  placeItems: "center",
   cursor: "pointer",
-  fontSize: "2rem",
-  lineHeight: 1,
-  color: active ? "#FF4B4B" : "#FFFFFF",
 }));
 
-const InfoArea = styled("dt")(({ theme }) => ({
+const CheckButton = styled(ThumbButton)(() => ({
+  top: "2px",
+  left: "2px",
+  borderRadius: "12px",
+}));
+
+const CheckBox = styled("span", activeOption)<ActiveProps>(({ theme, active }) => ({
+  width: "26px",
+  height: "26px",
+  borderRadius: "7px",
+  display: "grid",
+  placeItems: "center",
+  background: active ? theme.palette.primary.main : theme.palette.common.white,
+  color: theme.palette.common.white,
+  boxShadow: active ? "none" : `inset 0 0 0 1px ${theme.palette.grey[600]}`,
+}));
+
+const LikeButton = styled(ThumbButton)(() => ({
+  right: "2px",
+  bottom: "2px",
+  borderRadius: "50%",
+}));
+
+const LikeCircle = styled("span", activeOption)<ActiveProps>(({ theme, active }) => ({
+  width: "32px",
+  height: "32px",
+  borderRadius: "50%",
+  display: "grid",
+  placeItems: "center",
+  background: theme.palette.common.white,
+  color: active ? "#FF4B4B" : theme.palette.text.primary,
+}));
+
+// 제품명 → 태그 순서로 한 줄에 두고, 좁으면 태그가 아래로 내려감
+const InfoArea = styled("dt")(() => ({
   margin: "0px",
   paddingTop: "12px",
-  textAlign: "center",
-
-  [theme.breakpoints.down("md")]: {
-    paddingTop: "10px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    paddingTop: "8px",
-  },
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: "4px 8px",
 }));
 
-const TitleText = styled(Typography)(() => ({
-  fontSize: "14px",
-  fontWeight: 400,
-  lineHeight: 1.45,
-  color: "#555555",
+const TitleText = styled(Typography, activeOption)<ActiveProps>(({ theme, active }) => ({
+  fontSize: "16px",
+  fontWeight: 600,
+  lineHeight: 1.4,
+  letterSpacing: "-0.02em",
+  color: active ? theme.palette.primary.main : theme.palette.text.primary,
   display: "-webkit-box",
   WebkitLineClamp: 2,
   WebkitBoxOrient: "vertical",
@@ -226,31 +236,22 @@ const TitleText = styled(Typography)(() => ({
   wordBreak: "keep-all",
 }));
 
-// 해시태그는 제품명보다 작은 배지로 표시 (정보 순서: 제품명 → 태그)
-const TagList = styled("div")(() => ({
-  marginTop: "8px",
-  display: "flex",
-  justifyContent: "center",
-  gap: "4px",
-  overflow: "hidden",
-}));
-
 const TagBadge = styled("span")(({ theme }) => ({
   flexShrink: 0,
-  padding: "3px 8px",
+  padding: "1px 7px",
   borderRadius: "4px",
-  background: alpha(theme.palette.primary.main, 0.08),
+  background: theme.palette.secondary.main,
   color: theme.palette.primary.main,
   fontSize: "12px",
   fontWeight: 600,
-  lineHeight: 1.4,
+  lineHeight: 1.6,
   whiteSpace: "nowrap",
 }));
 
 const PriceText = styled(Typography)(({ theme }) => ({
-  marginTop: "10px",
   fontSize: "12px",
   fontWeight: 500,
-  lineHeight: 1.2,
+  lineHeight: 1.6,
+  letterSpacing: "-0.02em",
   color: theme.palette.common.black,
 }));

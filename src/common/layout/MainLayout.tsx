@@ -253,7 +253,7 @@ export default function MainLayout({
 
   return (
     <>
-      <MainWrap>{children}</MainWrap>
+      <MainWrap isMainPage={isMainPage}>{children}</MainWrap>
 
       {isMainPage && (
         <Suspense fallback={null}>
@@ -304,7 +304,9 @@ function BrandParamSync({
   return null;
 }
 
-const MainWrap = styled("main")(({ theme }) => ({
+const MainWrap = styled("main", {
+  shouldForwardProp: (prop) => prop !== "isMainPage",
+})<{ isMainPage: boolean }>(({ theme, isMainPage }) => ({
   width: "100%",
   margin: "0 auto",
   padding: "52px 10%",
@@ -317,4 +319,17 @@ const MainWrap = styled("main")(({ theme }) => ({
   [theme.breakpoints.down("sm")]: {
     padding: "30px 5%",
   },
+
+  // 메인은 입력창부터 More 버튼까지 첫 화면에 들어오도록 위 여백을 줄임 (좌우 여백은 다른 화면과 같음)
+  ...(isMainPage && {
+    padding: "36px 10% 72px",
+
+    [theme.breakpoints.down("md")]: {
+      padding: "36px 5% 72px",
+    },
+
+    [theme.breakpoints.down("sm")]: {
+      padding: "36px 5% 72px",
+    },
+  }),
 }));

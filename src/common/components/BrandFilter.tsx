@@ -4,7 +4,7 @@
 import { useId, useState } from "react";
 
 // mui
-import { styled, alpha } from "@mui/material/styles";
+import { styled } from "@mui/material/styles";
 import ButtonBase from "@mui/material/ButtonBase";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
@@ -85,50 +85,38 @@ export default function BrandFilter({
   );
 }
 
-// 기존 바텀시트 제목(SectionTitle)과 같은 글자 크기/굵기를 써서 제목 자리에 자연스럽게 들어가도록 함
+// 바텀시트 제목 자리에 들어가는 크기
 const Trigger = styled(ButtonBase)(({ theme }) => ({
-  ...theme.typography.body1,
   display: "inline-flex",
   alignItems: "center",
-  gap: "2px",
-  // 글자 위치는 기존 제목과 같게 두고, 호버 배경만 살짝 바깥으로 나오게
-  margin: "-2px -4px",
-  padding: "2px 2px 2px 4px",
-  borderRadius: "5px",
-  fontSize: "1.5rem",
+  gap: "4px",
+  height: "44px",
+  // 글자는 본문 왼쪽 끝선에 맞추고, 호버 배경만 살짝 바깥으로 나오게
+  marginLeft: "-8px",
+  padding: "0 8px",
+  borderRadius: "8px",
+  fontFamily: "inherit",
+  fontSize: "22px",
   fontWeight: 700,
   lineHeight: 1.2,
   color: theme.palette.text.primary,
   transition: "background-color .2s ease",
 
-  // 호버는 마우스 환경에서만 (바텀시트 토글 버튼과 같은 톤)
+  // 호버는 마우스 환경에서만
   "@media (hover: hover)": {
     "&:hover": {
-      backgroundColor: alpha(theme.palette.primary.main, 0.08),
+      backgroundColor: theme.palette.background.subtle,
     },
   },
 
-  "&.Mui-focusVisible": {
-    outline: `2px solid ${theme.palette.primary.main}`,
-    outlineOffset: "2px",
-  },
-
   "& svg": {
-    fontSize: "1.25em",
+    fontSize: "24px",
     transition: "transform .3s ease",
   },
 
   // 목록이 열려 있는 동안은 화살표가 위를 향함
   "&[aria-expanded='true'] svg": {
     transform: "rotate(180deg)",
-  },
-
-  [theme.breakpoints.down("md")]: {
-    fontSize: "1.2rem",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    fontSize: "1rem",
   },
 
   "@media (prefers-reduced-motion: reduce)": {
@@ -139,19 +127,31 @@ const Trigger = styled(ButtonBase)(({ theme }) => ({
 const StyledMenu = styled(Menu)(({ theme }) => ({
   "& .MuiPaper-root": {
     marginTop: "4px",
-    minWidth: "160px",
+    minWidth: "200px",
     maxHeight: "320px",
-    borderRadius: "10px",
-    boxShadow: "0 10px 30px rgba(0,0,0,0.18)",
+    borderRadius: "12px",
+    boxShadow: "0 6px 24px rgba(0, 0, 0, 0.14)",
+  },
+
+  "& .MuiMenu-list": {
+    padding: "6px",
   },
 
   "& .MuiMenuItem-root": {
-    fontSize: "1rem",
+    minHeight: "44px",
+    padding: "0 12px",
+    borderRadius: "8px",
+    fontSize: "16px",
+    fontWeight: 500,
+    letterSpacing: "-0.02em",
     color: theme.palette.text.primary,
+
+    "&:hover, &.Mui-focusVisible": {
+      backgroundColor: theme.palette.background.subtle,
+    },
   },
 
-  "& .MuiMenuItem-root.Mui-selected": {
-    fontWeight: 700,
-    color: theme.palette.primary.main,
+  "& .MuiMenuItem-root.Mui-selected, & .MuiMenuItem-root.Mui-selected:hover, & .MuiMenuItem-root.Mui-selected.Mui-focusVisible": {
+    backgroundColor: theme.palette.secondary.main,
   },
 }));
