@@ -3,8 +3,9 @@
 // mui
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import InputAdornment from "@mui/material/InputAdornment";
-import TextField from "@mui/material/TextField";
 import { styled } from "@mui/material/styles";
+
+import { InputField } from "@/common/components/form/formStyles";
 
 type SearchFieldProps = {
   value: string;
@@ -16,7 +17,6 @@ export default function SearchField({ value, placeholder, onChange }: SearchFiel
   return (
     <SearchTextField
       type="search"
-      fullWidth
       value={value}
       placeholder={placeholder}
       autoComplete="off"
@@ -26,10 +26,10 @@ export default function SearchField({ value, placeholder, onChange }: SearchFiel
           "aria-label": placeholder,
         },
         input: {
-          endAdornment: (
-            <SearchInputAdornment position="end">
-              <SearchIcon />
-            </SearchInputAdornment>
+          startAdornment: (
+            <InputAdornment position="start">
+              <SearchRoundedIcon />
+            </InputAdornment>
           ),
         },
       }}
@@ -37,43 +37,23 @@ export default function SearchField({ value, placeholder, onChange }: SearchFiel
   );
 }
 
-const SearchTextField = styled(TextField)(({ theme }) => ({
+const SearchTextField = styled(InputField)(({ theme }) => ({
   width: "100%",
-  marginBottom: "24px",
+  maxWidth: "340px",
 
-  "& .MuiOutlinedInput-root": {
-    height: "56px",
-    padding: "20px",
-    borderRadius: "5px",
-    boxSizing: "border-box",
-    backgroundColor: theme.palette.grey[100],
+  "& .MuiOutlinedInput-root": { paddingLeft: "14px" },
 
-    "& .MuiOutlinedInput-notchedOutline": {
-      border: 0,
-    },
+  "& .MuiInputAdornment-root": {
+    marginRight: 0,
+    color: theme.palette.text.secondary,
+    pointerEvents: "none",
 
-    "&:hover .MuiOutlinedInput-notchedOutline": {
-      border: 0,
-    },
-
-    "&.Mui-focused .MuiOutlinedInput-notchedOutline": {
-      border: 0,
-    },
+    "& svg": { fontSize: "20px" },
   },
 
-  "& .MuiInputBase-input": {
-    height: "56px",
-    padding: "0",
-    boxSizing: "border-box",
-    color: theme.palette.text.primary,
-    fontSize: "1rem",
-    fontWeight: 400,
-    lineHeight: "32px",
-
-    "&::placeholder": {
-      color: theme.palette.grey[500],
-      opacity: 1,
-    },
+  "& .MuiOutlinedInput-input": {
+    height: "48px",
+    padding: "0 16px 0 10px",
   },
 
   "& input[type='search']::-webkit-search-cancel-button": {
@@ -81,14 +61,4 @@ const SearchTextField = styled(TextField)(({ theme }) => ({
     WebkitAppearance: "none",
     appearance: "none",
   },
-}));
-
-const SearchInputAdornment = styled(InputAdornment)({
-  marginLeft: 0,
-  pointerEvents: "none",
-});
-
-const SearchIcon = styled(SearchRoundedIcon)(({ theme }) => ({
-  color: theme.palette.text.secondary,
-  fontSize: "24px",
 }));

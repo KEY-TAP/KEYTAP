@@ -4,14 +4,16 @@ import { useRef, useState } from "react";
 
 // mui
 import { styled } from "@mui/material/styles";
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
+import Radio from "@mui/material/Radio";
 import AlertDialog from "@/app/admin/_common/_components/AlertDialog";
+import { Guide, SmallButton, UploadActions } from "@/app/admin/_common/_components/adminFormStyles";
 
 // 최대 이미지 용량 (100KB) - 안내 문구와 동일한 기준
 const MAX_IMAGE_SIZE = 100 * 1024;
+
+// 최대 이미지 개수 - 안내 문구와 동일한 기준
+const MAX_IMAGE_COUNT = 5;
 
 interface Props {
   files: File[];
@@ -27,203 +29,168 @@ export default function ImageUpload({
   onPrimaryChange,
 }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [oversizedFileNames, setOversizedFileNames] = useState<string[]>([]);
+  // 등록되지 않은 이미지 안내 문구 (용량·개수 기준에 맞지 않는 이미지)
+  const [rejectedMessage, setRejectedMessage] = useState("");
+
+  // 체크된 이미지 순번 목록 ('선택 삭제'로 지울 이미지)
+  const [checkedIndexes, setCheckedIndexes] = useState<number[]>([]);
 
   const handleAdd = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = Array.from(e.target.files ?? []);
 
+    const oversizedFiles = selected.filter((file) => file.size > MAX_IMAGE_SIZE);
     const validFiles = selected.filter((file) => file.size <= MAX_IMAGE_SIZE);
-    const oversizedFiles = selected.filter(
-      (file) => file.size > MAX_IMAGE_SIZE,
-    );
 
-    if (validFiles.length > 0) {
-      onChange([...files, ...validFiles]);
+    // 남은 자리만큼만 앞에서부터 추가
+    const remainingCount = Math.max(MAX_IMAGE_COUNT - files.length, 0);
+    const addedFiles = validFiles.slice(0, remainingCount);
+    const exceededFiles = validFiles.slice(remainingCount);
+
+    if (addedFiles.length > 0) {
+      onChange([...files, ...addedFiles]);
     }
 
+    const messages: string[] = [];
+
     if (oversizedFiles.length > 0) {
-      setOversizedFileNames(oversizedFiles.map((file) => file.name));
+      messages.push(`다음 이미지가 최대 용량(100KB)을 초과하여 등록되지 않았습니다.\n\n${oversizedFiles.map((file) => file.name).join("\n")}`);
+    }
+
+    if (exceededFiles.length > 0) {
+      messages.push(`이미지는 최대 ${MAX_IMAGE_COUNT}개까지 등록할 수 있어 다음 이미지는 등록되지 않았습니다.\n\n${exceededFiles.map((file) => file.name).join("\n")}`);
+    }
+
+    if (messages.length > 0) {
+      setRejectedMessage(messages.join("\n\n"));
     }
 
     e.target.value = "";
   };
 
-  const handleDelete = (index: number) => {
-    onChange(files.filter((_, i) => i !== index));
-
-    if (primaryIndex === index) {
-      onPrimaryChange(null);
-    } else if (primaryIndex !== null && primaryIndex > index) {
-      onPrimaryChange(primaryIndex - 1);
-    }
+  const handleCheck = (index: number) => {
+    setCheckedIndexes((prev) => (prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index]));
   };
 
-  const handlePrimaryToggle = (index: number) => {
-    onPrimaryChange(primaryIndex === index ? null : index);
+  const handleDeleteSelected = () => {
+    onChange(files.filter((_, index) => !checkedIndexes.includes(index)));
+    setCheckedIndexes([]);
+
+    if (primaryIndex === null) return;
+
+    // 대표 이미지를 지웠으면 해제하고, 남아 있으면 앞에서 지운 개수만큼 순번을 당김
+    onPrimaryChange(
+      checkedIndexes.includes(primaryIndex)
+        ? null
+        : primaryIndex - checkedIndexes.filter((index) => index < primaryIndex).length,
+    );
   };
 
   return (
     <>
-      <ImageUploadWrap>
-        <UploadGuide variant="caption">
-          최대 5개까지 등록할 수 있습니다. <br />
-          체크 하면 대표이미지로 등록 됩니다. / 권장 사이즈 300 × 300 px, 최대
-          이미지 사이즈 100kb까지 가능합니다.
-        </UploadGuide>
+      <Guide>
+        최대 5개까지 등록할 수 있습니다.
+        <br />
+        체크하면 대표 이미지로 등록됩니다. 권장 사이즈 300 × 300 px, 최대 이미지 사이즈 100kb까지 가능합니다.
+      </Guide>
 
-        <UploadActions>
-          <Button
-            variant="outlined"
-            size="small"
-            onClick={() => inputRef.current?.click()}
-            disabled={files.length >= 5}
-          >
-            사진 추가
-          </Button>
+      <UploadActions>
+        <SmallButton onClick={() => inputRef.current?.click()} disabled={files.length >= MAX_IMAGE_COUNT}>
+          사진 추가
+        </SmallButton>
 
-          <Button
-            variant="outlined"
-            size="small"
-            color="error"
-            onClick={() => {
-              onChange([]);
-              onPrimaryChange(null);
-            }}
-            disabled={files.length === 0}
-          >
-            선택 삭제
-          </Button>
+        <SmallButton onClick={handleDeleteSelected} disabled={checkedIndexes.length === 0}>
+          선택 삭제
+        </SmallButton>
 
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            hidden
-            onChange={handleAdd}
-          />
-        </UploadActions>
+        <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={handleAdd} />
+      </UploadActions>
 
-        {files.length > 0 && (
-          <ImageList>
-            <ImageRow>
-              <CheckboxHeaderCell />
-              <ImageHeaderText>미리보기</ImageHeaderText>
-              <ImageHeaderText></ImageHeaderText>
-              <MainImageHeaderText>대표 이미지</MainImageHeaderText>
+      {files.length > 0 && (
+        <ImageList>
+          <HeaderRow>
+            <span />
+            <span>미리보기</span>
+            <span />
+            <PrimaryHeader>대표 이미지</PrimaryHeader>
+          </HeaderRow>
+
+          {files.map((file, index) => (
+            <ImageRow key={index}>
+              <RowCheckbox
+                size="small"
+                slotProps={{ input: { "aria-label": `${file.name} 선택` } }}
+                checked={checkedIndexes.includes(index)}
+                onChange={() => handleCheck(index)}
+              />
+
+              <PreviewImage src={URL.createObjectURL(file)} alt="" />
+
+              <FileName title={file.name}>{file.name}</FileName>
+
+              {/* 대표 이미지는 하나만 고를 수 있고, 다시 누르면 해제 */}
+              <PrimaryRadio
+                size="small"
+                name="primary-image"
+                checked={primaryIndex === index}
+                slotProps={{ input: { "aria-label": `${file.name} 대표 이미지로 등록` } }}
+                onChange={() => onPrimaryChange(index)}
+                onClick={() => {
+                  if (primaryIndex === index) onPrimaryChange(null);
+                }}
+              />
             </ImageRow>
+          ))}
+        </ImageList>
+      )}
 
-            {files.map((file, index) => (
-              <ImageRow key={index}>
-                <DeleteCheckbox onChange={() => handleDelete(index)} />
-
-                <PreviewCell>
-                  <PreviewImage
-                    src={URL.createObjectURL(file)}
-                    alt={file.name}
-                  />
-                </PreviewCell>
-
-                <FileName variant="caption">{file.name}</FileName>
-
-                <MainImageCell>
-                  <Checkbox
-                    checked={primaryIndex === index}
-                    onChange={() => handlePrimaryToggle(index)}
-                  />
-                </MainImageCell>
-              </ImageRow>
-            ))}
-          </ImageList>
-        )}
-      </ImageUploadWrap>
-
-      <AlertDialog
-        open={oversizedFileNames.length > 0}
-        title="이미지 등록 실패"
-        message={`다음 이미지가 최대 용량(100KB)을 초과하여 등록되지 않았습니다.\n\n${oversizedFileNames.join("\n")}`}
-        onClose={() => setOversizedFileNames([])}
-      />
+      <AlertDialog open={rejectedMessage !== ""} title="이미지 등록 실패" message={rejectedMessage} onClose={() => setRejectedMessage("")} />
     </>
   );
 }
 
-const ImageUploadWrap = styled(Box)({ width: "100%" });
+const ImageList = styled("div")({ marginTop: "16px" });
 
-const UploadGuide = styled(Typography)(({ theme }) => ({
-  display: "block",
-  marginBottom: "20px",
-  fontSize: "1rem",
-  color: theme.palette.text.secondary,
-}));
-
-const UploadActions = styled(Box)({
-  display: "flex",
+// 체크박스 / 미리보기 / 파일 이름 / 대표 이미지
+const ImageRow = styled("div")({
+  display: "grid",
+  gridTemplateColumns: "24px 72px minmax(0, 1fr) 90px",
   alignItems: "center",
-  gap: "10px",
-  marginBottom: "40px",
-  "& Button": {
-    width: "120px",
-    height: "40px",
-    fontSize: "1rem",
-    padding: "10px",
-    textAlign: "center",
-    borderRadius: "5px",
-  },
+  gap: "16px",
+  minHeight: "84px",
+  padding: "0 16px",
+  fontSize: "15px",
 });
 
-const ImageList = styled(Box)({ width: "100%" });
-
-const ImageRow = styled(Box)(({ theme }) => ({
-  display: "flex",
-  alignItems: "center",
-  gap: "12px",
-  padding: "8px 12px",
-  borderBottom: "none",
-  fontSize: "1rem",
-  color: theme.palette.grey[500],
-  "&:first-child": { borderBottom: `1px solid ${theme.palette.divider}` },
-}));
-
-const CheckboxHeaderCell = styled(Box)({ flexShrink: 0, width: "32px" });
-
-const ImageHeaderText = styled(Typography)(({ theme }) => ({
-  flex: 1,
+const HeaderRow = styled(ImageRow)(({ theme }) => ({
+  minHeight: "40px",
+  borderRadius: "8px",
   color: theme.palette.text.secondary,
+  backgroundColor: theme.palette.background.subtle,
+  fontSize: "14px",
+  fontWeight: 600,
 }));
 
-const MainImageHeaderText = styled(Typography)(({ theme }) => ({
-  flexShrink: 0,
-  width: "80px",
-  color: theme.palette.text.secondary,
-  textAlign: "center",
-}));
+const PrimaryHeader = styled("span")({ textAlign: "center" });
 
-const DeleteCheckbox = styled(Checkbox)({ flexShrink: 0, width: "32px" });
+const RowCheckbox = styled(Checkbox)({ padding: 0 });
 
-const PreviewCell = styled(Box)({ flex: 1, padding: "28px 14px 14px 0" });
+const PrimaryRadio = styled(Radio)({
+  padding: 0,
+  justifySelf: "center",
+});
 
 const PreviewImage = styled("img")(({ theme }) => ({
+  width: "60px",
+  height: "60px",
+  borderRadius: "8px",
   display: "block",
-  width: "125px",
-  height: "125px",
   objectFit: "cover",
-  aspectRatio: "1/1",
-  backgroundColor: theme.palette.grey[100],
+  backgroundColor: theme.palette.secondary.main,
 }));
 
-const FileName = styled(Typography)(({ theme }) => ({
-  flex: 3,
+const FileName = styled("span")({
+  minWidth: 0,
   overflow: "hidden",
   textOverflow: "ellipsis",
   whiteSpace: "nowrap",
-  fontSize: "1rem",
-  color: theme.palette.grey[500],
-}));
-
-const MainImageCell = styled(Box)({
-  display: "flex",
-  flexShrink: 0,
-  justifyContent: "center",
-  width: "80px",
 });

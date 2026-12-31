@@ -20,6 +20,8 @@ type OptionSelectProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   disabled?: boolean;
+  // 목록 맨 위에 "선택 안 함"을 보여줄지 (꼭 골라야 하는 항목이면 false)
+  allowEmpty?: boolean;
 };
 
 export default function OptionSelect({
@@ -31,6 +33,7 @@ export default function OptionSelect({
   onChange,
   placeholder = "선택해주세요",
   disabled = false,
+  allowEmpty = true,
 }: OptionSelectProps) {
   return (
     <InputComponent
@@ -68,7 +71,7 @@ export default function OptionSelect({
         },
       }}
     >
-      <MenuItem value="">선택 안 함</MenuItem>
+      {allowEmpty && <MenuItem value="">선택 안 함</MenuItem>}
       {options.map((option) => (
         <MenuItem key={option.value} value={option.value}>
           {option.label}

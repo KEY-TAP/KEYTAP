@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import AdminSidebar from "@/app/admin/_components/AdminSidebar";
+import AdminShell from "@/app/admin/_components/AdminShell";
 import { AdminAuthProvider } from "@/app/admin/_components/AdminAuthContext";
 import { createClient } from "@/lib/supabaseServer";
 
@@ -41,10 +41,7 @@ export default async function AdminLayout({
 
   return (
     <AdminAuthProvider adminName={adminName}>
-      <div style={{ display: "flex", minHeight: "100vh" }}>
-        <AdminSidebar />
-        <main style={{ flex: 1, padding: "24px 48px" }}>{children}</main>
-      </div>
+      <AdminShell>{children}</AdminShell>
     </AdminAuthProvider>
   );
 }

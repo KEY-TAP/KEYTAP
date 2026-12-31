@@ -6,17 +6,23 @@ import { useRouter } from "next/navigation";
 import { deleteSwitchClient } from "@/lib/api/switchesClient";
 import SearchField from "../../_common/_components/SearchField";
 import AlertDialog from "../../_common/_components/AlertDialog";
+import {
+  TopBar,
+  TotalCount,
+  TableArea,
+  TableHeader,
+  TableRow,
+  NameText,
+  DataText,
+  EmptyText,
+  RowMenuButton,
+  RowMenu,
+  RowMenuItem,
+  TableActions,
+  OutlineButton,
+  PrimaryButton,
+} from "../../_common/_components/tableStyles";
 import { exportSwitches } from "./exportSwitches";
-
-// mui
-import { alpha, styled } from "@mui/material/styles";
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import IconButton from "@mui/material/IconButton";
-import Menu from "@mui/material/Menu";
-import MenuItem from "@mui/material/MenuItem";
-import Button from "@mui/material/Button";
-import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
 
 interface Sound {
   sound_id: number;
@@ -37,7 +43,7 @@ interface Props {
   switches: Switch[];
 }
 
-const TABLE_COLUMNS = "70px 16% 18% 16% minmax(0, 1fr) 70px";
+const TABLE_COLUMNS = "44px minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 44px";
 
 export default function SwitchTable({ switches }: Props) {
   const router = useRouter();
@@ -100,42 +106,31 @@ export default function SwitchTable({ switches }: Props) {
   });
 
   return (
-    <SwitchPage>
-      <SwitchContent>
-        {/* 상단: 전체 수 */}
+    <>
+      <TopBar>
         <TotalCount>
-          전체
-          <TotalCountValue>{switches.length}</TotalCountValue>
+          전체<strong>{switches.length}</strong>
         </TotalCount>
 
-        {/* 검색창 */}
-        <SearchArea>
-          <SearchField placeholder="스위치명 검색" value={keyword} onChange={setKeyword} />
-        </SearchArea>
+        <SearchField placeholder="스위치명 검색" value={keyword} onChange={setKeyword} />
+      </TopBar>
 
-        {/* 스위치 목록 */}
-        <SwitchTableArea>
-          {/* 테이블 헤더 */}
-          <TableHeader>
-            <TableHeaderText>No.</TableHeaderText>
-
-            <TableHeaderText>스위치명</TableHeaderText>
-
-            <TableHeaderText>스위치 타입</TableHeaderText>
-
-            <TableHeaderText>제조사</TableHeaderText>
-
-            <TableHeaderText>사운드</TableHeaderText>
-
-            <TableMenuHeader />
+      <TableArea>
+        <div>
+          <TableHeader columns={TABLE_COLUMNS}>
+            <span>No.</span>
+            <span>스위치명</span>
+            <span>스위치 타입</span>
+            <span>제조사</span>
+            <span>사운드</span>
+            <span />
           </TableHeader>
 
-          {/* 스위치 목록 */}
           {filterSwitches.map((sw, index) => (
-            <TableRow key={sw.switch_id}>
-              <RowNumber>{index + 1}</RowNumber>
+            <TableRow key={sw.switch_id} columns={TABLE_COLUMNS}>
+              <span>{index + 1}</span>
 
-              <SwitchName>{sw.switch_name}</SwitchName>
+              <NameText title={sw.switch_name}>{sw.switch_name}</NameText>
 
               <DataText>{sw.switch_type}</DataText>
 
@@ -144,282 +139,32 @@ export default function SwitchTable({ switches }: Props) {
               {/* 사운드 파일명만 표시 */}
               <DataText>{sw.sounds?.[0] ? sw.sounds[0].sound_url.split("/").pop() : "-"}</DataText>
 
-              <MenuButtonCell>
-                <SwitchMenuButton size="small" onClick={(e) => handleMenuOpen(e, sw.switch_id)}>
-                  <MoreMenuIcon />
-                </SwitchMenuButton>
-              </MenuButtonCell>
+              <RowMenuButton
+                label={`${sw.switch_name} 관리 메뉴`}
+                open={selectedId === sw.switch_id}
+                onClick={(e) => handleMenuOpen(e, sw.switch_id)}
+              />
             </TableRow>
           ))}
-        </SwitchTableArea>
-      </SwitchContent>
 
-      {/* 하단 버튼 */}
-      <BottomActions>
-        <ExportButton variant="outlined" onClick={handleExport}>
-          전체 목록 내보내기
-        </ExportButton>
+          {keyword && filterSwitches.length === 0 && <EmptyText>검색 결과가 없습니다</EmptyText>}
+        </div>
+      </TableArea>
 
-        <RegisterButton
-          variant="contained"
-          disableElevation
-          onClick={() => router.push("/admin/switches/register")}
-        >
-          스위치 등록
-        </RegisterButton>
-      </BottomActions>
+      <TableActions>
+        <OutlineButton onClick={handleExport}>전체 목록 내보내기</OutlineButton>
 
-      {/* 수정/삭제 드롭다운 */}
-      <ActionMenu
-        anchorEl={anchorEl}
-        open={Boolean(anchorEl)}
-        onClose={handleMenuClose}
-        anchorOrigin={{
-          vertical: "bottom",
-          horizontal: "right",
-        }}
-        transformOrigin={{
-          vertical: "top",
-          horizontal: "right",
-        }}
-      >
-        <ActionMenuItem onClick={handleEdit}>수정</ActionMenuItem>
+        <PrimaryButton onClick={() => router.push("/admin/switches/register")}>스위치 등록</PrimaryButton>
+      </TableActions>
 
-        <ActionMenuItem onClick={handleDelete}>삭제</ActionMenuItem>
-      </ActionMenu>
+      <RowMenu anchorEl={anchorEl} onClose={handleMenuClose}>
+        <RowMenuItem onClick={handleEdit}>수정</RowMenuItem>
+        <RowMenuItem danger onClick={handleDelete}>
+          삭제
+        </RowMenuItem>
+      </RowMenu>
 
       <AlertDialog open={exportError !== ""} title="내보내기 실패" message={exportError} onClose={() => setExportError("")} />
-    </SwitchPage>
+    </>
   );
 }
-
-const SwitchPage = styled(Box)(({ theme }) => ({
-  display: "flex",
-  flexDirection: "column",
-  width: "100%",
-  minHeight: "calc(100vh - 48px)",
-  boxSizing: "border-box",
-  backgroundColor: theme.palette.background.default,
-}));
-
-const SwitchContent = styled(Box)({
-  width: "100%",
-});
-
-const TotalCount = styled(Typography)(({ theme }) => ({
-  display: "flex",
-  alignItems: "center",
-  gap: "5px",
-  color: theme.palette.text.primary,
-  fontSize: "1.25rem",
-  fontWeight: 400,
-}));
-
-const TotalCountValue = styled("span")(({ theme }) => ({
-  color: theme.palette.primary.main,
-  fontWeight: 500,
-}));
-
-const SearchArea = styled(Box)({
-  width: "100%",
-  marginTop: "30px",
-});
-
-const SwitchTableArea = styled(Box)({
-  width: "100%",
-});
-
-// 제목 줄도 행(TableRow)과 같은 좌우 여백(20px)을 줘서 열 위치를 맞춤
-const TableHeader = styled(Box)(({ theme }) => ({
-  display: "grid",
-  gridTemplateColumns: TABLE_COLUMNS,
-  alignItems: "center",
-  width: "100%",
-  padding: "0 20px",
-  boxSizing: "border-box",
-  borderBottom: `1px solid ${theme.palette.divider}`,
-}));
-
-const TableHeaderText = styled(Typography)(({ theme }) => ({
-  overflow: "hidden",
-  // 좌우 여백은 데이터 칸과 같게(왼쪽 0) 맞춤
-  padding: "20px 8px 20px 0",
-  color: theme.palette.text.secondary,
-  fontSize: "1rem",
-  fontWeight: 300,
-  lineHeight: 1,
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-
-  // No. 제목은 번호(RowNumber)와 같은 왼쪽 여백
-  "&:first-of-type": {
-    paddingLeft: "20px",
-  },
-}));
-
-const TableMenuHeader = styled(Box)({
-  width: "24px",
-});
-
-const TableRow = styled(Box)(({ theme }) => ({
-  display: "grid",
-  gridTemplateColumns: TABLE_COLUMNS,
-  alignItems: "center",
-  width: "100%",
-  padding: "20px",
-  boxSizing: "border-box",
-  borderBottom: `1px solid ${theme.palette.divider}`,
-  transition: "background-color 0.12s ease",
-
-  "&:hover": {
-    backgroundColor: alpha(theme.palette.grey[100], 0.45),
-  },
-}));
-
-const RowNumber = styled(Typography)(({ theme }) => ({
-  paddingLeft: "20px",
-  boxSizing: "border-box",
-  color: theme.palette.grey[800],
-  fontSize: "1rem",
-  fontWeight: 400,
-  lineHeight: 1,
-}));
-
-const SwitchName = styled(Typography)(({ theme }) => ({
-  overflow: "hidden",
-  paddingRight: "16px",
-  color: theme.palette.grey[800],
-  fontSize: "1rem",
-  fontWeight: 700,
-  lineHeight: 1.4,
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-}));
-
-const DataText = styled(Typography)(({ theme }) => ({
-  overflow: "hidden",
-  paddingRight: "8px",
-  color: theme.palette.text.primary,
-  fontSize: "1rem",
-  fontWeight: 400,
-  lineHeight: 1.4,
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-}));
-
-const MenuButtonCell = styled(Box)({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: "24px",
-});
-
-const SwitchMenuButton = styled(IconButton)(({ theme }) => ({
-  width: "28px",
-  height: "28px",
-  padding: 0,
-  borderRadius: "5px",
-  color: theme.palette.text.primary,
-  backgroundColor: theme.palette.secondary.main,
-
-  "&:hover": {
-    backgroundColor: alpha(theme.palette.primary.main, 0.12),
-  },
-
-  "&:focus-visible": {
-    boxShadow: `0 0 0 1px ${theme.palette.primary.main}`,
-  },
-}));
-
-const MoreMenuIcon = styled(MoreHorizIcon)({
-  fontSize: "1rem",
-});
-
-const ActionMenu = styled(Menu)(({ theme }) => ({
-  "& .MuiPaper-root": {
-    width: "110px",
-    marginTop: "4px",
-    overflow: "hidden",
-    border: `1px solid ${theme.palette.divider}`,
-    borderRadius: "5px",
-    backgroundColor: theme.palette.background.default,
-    boxShadow: `0 10px 10px ${alpha(theme.palette.common.black, 0.16)}`,
-  },
-
-  "& .MuiMenu-list": {
-    padding: 0,
-  },
-}));
-
-const ActionMenuItem = styled(MenuItem)(({ theme }) => ({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: "100%",
-  padding: "16px 36px",
-  boxSizing: "border-box",
-  color: theme.palette.grey[800],
-  fontSize: "1.25rem",
-  fontWeight: 400,
-  lineHeight: 1,
-
-  "&:not(:last-of-type)": {
-    borderBottom: `1px solid ${theme.palette.divider}`,
-  },
-
-  "&:hover": {
-    backgroundColor: alpha(theme.palette.text.primary, 0.1),
-  },
-}));
-
-const BottomActions = styled(Box)({
-  display: "flex",
-  justifyContent: "flex-end",
-  alignItems: "center",
-  gap: "22px",
-  marginTop: "auto",
-  boxSizing: "border-box",
-});
-
-const ExportButton = styled(Button)(({ theme }) => ({
-  width: "auto",
-  height: "56px",
-  padding: "16px 20px",
-  boxSizing: "border-box",
-  borderColor: theme.palette.divider,
-  borderRadius: "5px",
-  color: theme.palette.grey[800],
-  backgroundColor: theme.palette.background.default,
-  fontSize: "1.25rem",
-  fontWeight: 400,
-  textTransform: "none",
-  transition: "all .3s ease",
-
-  "&:hover": {
-    borderColor: theme.palette.primary.main,
-    color: theme.palette.background.default,
-    backgroundColor: theme.palette.primary.main,
-    transition: "all .3s ease",
-  },
-}));
-
-const RegisterButton = styled(Button)(({ theme }) => ({
-  width: "200px",
-  height: "56px",
-  padding: "16px 20px",
-  boxSizing: "border-box",
-  borderRadius: "5px",
-  color: theme.palette.common.white,
-  backgroundColor: theme.palette.primary.main,
-  fontSize: "1.25rem",
-  fontWeight: 400,
-  textTransform: "none",
-  transition: "all .3s ease",
-
-  "&:hover": {
-    border: `1px solid ${theme.palette.primary.main}`,
-    color: theme.palette.primary.main,
-    backgroundColor: theme.palette.background.default,
-    transition: "all .3s ease",
-  },
-}));

@@ -5,15 +5,6 @@ import { useRouter } from "next/navigation";
 
 // mui
 import { styled } from "@mui/material/styles";
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import TextField from "@mui/material/TextField";
-import Select from "@mui/material/Select";
-import MenuItem from "@mui/material/MenuItem";
-import FormControl from "@mui/material/FormControl";
-import InputLabel from "@mui/material/InputLabel";
-import Button from "@mui/material/Button";
-
 import Checkbox from "@mui/material/Checkbox";
 import FormControlLabel from "@mui/material/FormControlLabel";
 import {
@@ -23,6 +14,18 @@ import {
 } from "@/lib/api/productsClients";
 import ImageUpload from "@/app/admin/products/_components/ImageUpload";
 import AlertDialog from "@/app/admin/_common/_components/AlertDialog";
+import {
+  FormWrap,
+  Section,
+  SectionTitle,
+  FieldGrid,
+  FieldLabel,
+  AdminInput,
+  AdminTextarea,
+  StickyActions,
+} from "@/app/admin/_common/_components/adminFormStyles";
+import { PlainButton, PrimaryButton } from "@/app/admin/_common/_components/tableStyles";
+import OptionSelect from "@/common/components/OptionSelect";
 import { isValidPurchaseUrl, toPurchaseUrlValue } from "@/lib/purchaseUrl";
 
 interface Brand {
@@ -45,7 +48,6 @@ export default function RegisterForm({ brands, switches }: Props) {
   const router = useRouter();
 
   const [productName, setProductName] = useState("");
-  const [exProductName, setExProductName] = useState("");
   const [brandId, setBrandId] = useState<number | "">("");
   const [purchaseUrl, setPurchaseUrl] = useState("");
   const [sourceText, setSourceText] = useState("");
@@ -134,132 +136,102 @@ export default function RegisterForm({ brands, switches }: Props) {
   return (
     <>
       <FormWrap>
-        <FieldCol>
-          <LabelCol>기존 상품 불러오기</LabelCol>
-          <FormTextField
-            placeholder="상품명으로 검색해주세요."
-            value={exProductName}
-            onChange={(e) => setExProductName(e.target.value)}
-          />
-        </FieldCol>
-
         <Section>
-          <ProductInfoTitle variant="h6">상품 정보</ProductInfoTitle>
+          <SectionTitle>상품 정보</SectionTitle>
 
-          <FieldRow>
-            <Label>상품코드</Label>
-            <FormTextField
-              disabled
+          <FieldGrid>
+            <FieldLabel htmlFor="product-code">상품코드</FieldLabel>
+            <AdminInput
+              id="product-code"
               placeholder="상품 등록 후 자동 생성됩니다"
+              slotProps={{ input: { readOnly: true } }}
             />
-          </FieldRow>
 
-          <FieldRow>
-            <Label>상품명</Label>
-            <FormTextField
+            <FieldLabel htmlFor="product-name">상품명</FieldLabel>
+            <AdminInput
+              id="product-name"
               placeholder="상품명을 입력해주세요"
               value={productName}
               onChange={(e) => setProductName(e.target.value)}
             />
-          </FieldRow>
 
-          <FieldRow>
-            <Label>브랜드</Label>
-            <BrandFormControl size="small">
-              <InputLabel>브랜드 불러오기</InputLabel>
-              <Select
-                value={brandId}
-                label="브랜드 불러오기"
-                onChange={(e) => setBrandId(e.target.value as number)}
-              >
-                {brands.map((brand) => (
-                  <MenuItem key={brand.brand_id} value={brand.brand_id}>
-                    {brand.brand_name}
-                  </MenuItem>
-                ))}
-              </Select>
-            </BrandFormControl>
-          </FieldRow>
+            <FieldLabel htmlFor="product-brand">브랜드</FieldLabel>
+            <SelectWrap>
+              <OptionSelect
+                InputComponent={AdminInput}
+                id="product-brand"
+                name="brand"
+                value={String(brandId)}
+                options={brands.map((brand) => ({ value: String(brand.brand_id), label: brand.brand_name }))}
+                onChange={(value) => setBrandId(Number(value))}
+                placeholder="브랜드 불러오기"
+                allowEmpty={false}
+              />
+            </SelectWrap>
 
-          <FieldRow>
-            <Label>출처</Label>
-            <FormTextField
+            <FieldLabel htmlFor="product-source">출처</FieldLabel>
+            <AdminInput
+              id="product-source"
               placeholder="예) YouTube 판교 뚜벅쵸 (없으면 비워두세요)"
               value={sourceText}
               onChange={(e) => setSourceText(e.target.value)}
               helperText="사진·타건음을 외부에서 받은 경우 입력하면 메인·비교 화면에 '출처 | 입력한 내용'으로 표시됩니다"
             />
-          </FieldRow>
 
-          <FieldRow>
-            <Label>구매 링크</Label>
-            <FormTextField
+            <FieldLabel htmlFor="product-url">구매 링크</FieldLabel>
+            <AdminInput
+              id="product-url"
               placeholder="https://로 시작하는 공식몰 상품 주소"
               value={purchaseUrl}
               onChange={(e) => setPurchaseUrl(e.target.value)}
               error={!isValidPurchaseUrl(purchaseUrl)}
               helperText={isValidPurchaseUrl(purchaseUrl) ? undefined : "https://로 시작하는 주소를 입력해주세요"}
             />
-          </FieldRow>
 
-          <FieldRow>
-            <Label>스위치</Label>
-            <Box sx={{ flex: 1 }}>
-              {switches.length === 0 ? (
-                <Typography variant="body2" color="text.secondary">
-                  등록된 스위치가 없습니다
-                </Typography>
-              ) : (
-                <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-                  {switches.map((sw) => (
-                    <FormControlLabel
-                      key={sw.switch_id}
-                      control={
-                        <Checkbox
-                          size="small"
-                          checked={selectedSwitchIds.includes(sw.switch_id)}
-                          onChange={() => handleSwitchToggle(sw.switch_id)}
-                        />
-                      }
-                      label={
-                        <Typography variant="body2">
-                          {sw.switch_name} ({sw.switch_type})
-                        </Typography>
-                      }
+            <FieldLabel as="span" id="product-switches">
+              스위치
+            </FieldLabel>
+            <SwitchList role="group" aria-labelledby="product-switches">
+              {switches.length === 0 && <EmptySwitch>등록된 스위치가 없습니다</EmptySwitch>}
+
+              {switches.map((sw) => (
+                <SwitchControl
+                  key={sw.switch_id}
+                  control={
+                    <Checkbox
+                      size="small"
+                      checked={selectedSwitchIds.includes(sw.switch_id)}
+                      onChange={() => handleSwitchToggle(sw.switch_id)}
                     />
-                  ))}
-                </Box>
-              )}
-            </Box>
-          </FieldRow>
+                  }
+                  label={`${sw.switch_name} (${sw.switch_type})`}
+                />
+              ))}
+            </SwitchList>
 
-          <FieldRow>
-            <Label>주요 특징</Label>
-            <FormTextField
-              multiline
-              rows={4}
-              placeholder="로우&하이 프로파일 교체, 탠커리스, ..."
-              size="small"
+            <FieldLabel htmlFor="product-description">주요 특징</FieldLabel>
+            <AdminTextarea
+              id="product-description"
+              placeholder="로우&하이 프로파일 교체, 텐키리스, ..."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
+              slotProps={{ input: { inputComponent: "textarea" } }}
             />
-          </FieldRow>
 
-          <FieldRow>
-            <Label>해시태그</Label>
-            <FormTextField
-              multiline
-              rows={4}
+            <FieldLabel htmlFor="product-hashtags">해시태그</FieldLabel>
+            <AdminTextarea
+              id="product-hashtags"
               placeholder="콤마(,)로 구분해주세요."
-              size="small"
               value={hashTags}
               onChange={(e) => setHashTags(e.target.value)}
+              slotProps={{ input: { inputComponent: "textarea" } }}
             />
-          </FieldRow>
+          </FieldGrid>
         </Section>
 
         <Section>
-          <ProductImageTitle variant="h6">상품 이미지</ProductImageTitle>
+          <SectionTitle>상품 이미지</SectionTitle>
+
           <ImageUpload
             files={files}
             onChange={setFiles}
@@ -268,29 +240,13 @@ export default function RegisterForm({ brands, switches }: Props) {
           />
         </Section>
 
-        <BottomActions>
-          <SecondaryActionButton
-            type="button"
-            variant="outlined"
-            onClick={() => router.push("/admin/products")}
-          >
-            취소
-          </SecondaryActionButton>
+        <StickyActions>
+          <PlainButton onClick={() => router.push("/admin/products")}>취소</PlainButton>
 
-          <SecondaryActionButton type="button" variant="outlined">
-            임시저장
-          </SecondaryActionButton>
-
-          <PrimaryActionButton
-            type="button"
-            variant="contained"
-            disableElevation
-            onClick={handleSubmit}
-            disabled={loading}
-          >
+          <PrimaryButton onClick={handleSubmit} disabled={loading}>
             {loading ? "등록 중..." : "상품 등록"}
-          </PrimaryActionButton>
-        </BottomActions>
+          </PrimaryButton>
+        </StickyActions>
       </FormWrap>
 
       <AlertDialog
@@ -306,105 +262,30 @@ export default function RegisterForm({ brands, switches }: Props) {
   );
 }
 
-const FormWrap = styled(Box)({});
+const SelectWrap = styled("div")({ maxWidth: "320px" });
 
-const Section = styled(Box)({ marginBottom: "60px" });
-
-const ProductInfoTitle = styled(Typography)(({ theme }) => ({
-  marginBottom: "24px",
-  fontSize: "1.25rem",
-  fontWeight: 400,
-  color: theme.palette.grey[800],
-}));
-
-const ProductImageTitle = styled(Typography)(({ theme }) => ({
-  marginBottom: "8px",
-  fontSize: "1.25rem",
-  fontWeight: 400,
-  color: theme.palette.grey[800],
-}));
-
-const FieldRow = styled(Box)({
+const SwitchList = styled("div")({
   display: "flex",
-  alignItems: "center",
-  gap: "10px",
-  marginBottom: "16px",
-  maxWidth: "800px",
+  flexWrap: "wrap",
+  gap: "0 24px",
 });
 
-const FieldCol = styled(Box)({
-  display: "flex",
-  flexDirection: "column",
-  maxWidth: "800px",
-  alignItems: "flex-start",
-  gap: "24px",
-  marginBottom: "64px",
+const SwitchControl = styled(FormControlLabel)({
+  minHeight: "48px",
+  margin: 0,
+  gap: "8px",
+
+  "& .MuiCheckbox-root": { padding: 0 },
+  "& .MuiFormControlLabel-label": {
+    fontSize: "15px",
+    letterSpacing: "-0.02em",
+  },
 });
 
-const Label = styled(Typography)(({ theme }) => ({
-  minWidth: "130px",
+const EmptySwitch = styled("p")(({ theme }) => ({
+  margin: 0,
+  padding: "13px 0",
   color: theme.palette.text.secondary,
-  fontSize: "1rem",
-  fontWeight: 400,
-}));
-
-const LabelCol = styled(Typography)(({ theme }) => ({
-  fontSize: "1rem",
-  fontWeight: 400,
-  color: theme.palette.grey[700],
-}));
-
-const FormTextField = styled(TextField)({
-  width: "100%",
-  borderRadius: "5px",
-  "& .MuiOutlinedInput-root": { borderRadius: "5px" },
-});
-
-const BrandFormControl = styled(FormControl)({
-  width: "100%",
-  borderRadius: "5px",
-  "& .MuiOutlinedInput-root": { borderRadius: "5px" },
-});
-
-const BottomActions = styled(Box)({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: "100%",
-  gap: "10px",
-  marginTop: "80px",
-  boxSizing: "border-box",
-});
-
-const ActionButton = styled(Button)({
-  width: "200px",
-  height: "56px",
-  padding: "16px 20px",
-  boxSizing: "border-box",
-  borderRadius: "5px",
-  fontSize: "1.25rem",
-  fontWeight: 400,
-  textTransform: "none",
-  transition: "all .3s ease",
-});
-
-const SecondaryActionButton = styled(ActionButton)(({ theme }) => ({
-  border: `1px solid ${theme.palette.divider}`,
-  color: theme.palette.grey[800],
-  backgroundColor: theme.palette.background.default,
-  "&:hover": {
-    borderColor: theme.palette.primary.main,
-    color: theme.palette.background.default,
-    backgroundColor: theme.palette.primary.main,
-  },
-}));
-
-const PrimaryActionButton = styled(ActionButton)(({ theme }) => ({
-  color: theme.palette.common.white,
-  backgroundColor: theme.palette.primary.main,
-  "&:hover": {
-    border: `1px solid ${theme.palette.primary.main}`,
-    color: theme.palette.primary.main,
-    backgroundColor: theme.palette.background.default,
-  },
+  fontSize: "15px",
+  lineHeight: 1.5,
 }));
