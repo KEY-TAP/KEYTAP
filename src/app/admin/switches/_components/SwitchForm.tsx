@@ -3,20 +3,23 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { styled } from "@mui/material/styles";
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import TextField from "@mui/material/TextField";
-import Select from "@mui/material/Select";
-import MenuItem from "@mui/material/MenuItem";
-import FormControl from "@mui/material/FormControl";
-import InputLabel from "@mui/material/InputLabel";
-import Button from "@mui/material/Button";
 import {
   createSwitchClient,
   updateSwitchClient,
   uploadSoundClient,
   deleteSoundClient,
 } from "@/lib/api/switchesClient";
+import {
+  FormWrap,
+  Section,
+  SectionTitle,
+  FieldGrid,
+  FieldLabel,
+  AdminInput,
+  StickyActions,
+} from "@/app/admin/_common/_components/adminFormStyles";
+import { PlainButton, PrimaryButton } from "@/app/admin/_common/_components/tableStyles";
+import OptionSelect from "@/common/components/OptionSelect";
 import SoundUpload from "./SoundUpload";
 import type { SoundType } from "@/types/sound";
 
@@ -42,6 +45,12 @@ interface SoundFile {
   file: File;
   soundType: SoundType;
 }
+
+const SWITCH_TYPES = [
+  { value: "linear", label: "리니어" },
+  { value: "tactile", label: "택타일" },
+  { value: "clicky", label: "클리키" },
+];
 
 export default function SwitchForm({ switchData }: Props) {
   const router = useRouter();
@@ -108,49 +117,43 @@ export default function SwitchForm({ switchData }: Props) {
   return (
     <FormWrap>
       <Section>
-        <SectionTitle variant="h6">스위치 정보</SectionTitle>
+        <SectionTitle>스위치 정보</SectionTitle>
 
-        <FieldRow>
-          <Label>스위치명</Label>
-
-          <FormTextField
+        <FieldGrid>
+          <FieldLabel htmlFor="switch-name">스위치명</FieldLabel>
+          <AdminInput
+            id="switch-name"
             placeholder="스위치명을 입력해주세요."
             value={switchName}
             onChange={(event) => setSwitchName(event.target.value)}
           />
-        </FieldRow>
 
-        <FieldRow>
-          <Label>스위치 타입</Label>
-
-          <SwitchFormControl>
-            <InputLabel>스위치 타입 불러오기</InputLabel>
-
-            <Select
+          <FieldLabel htmlFor="switch-type">스위치 타입</FieldLabel>
+          <SelectWrap>
+            <OptionSelect
+              InputComponent={AdminInput}
+              id="switch-type"
+              name="switchType"
               value={switchType}
-              label="스위치 타입 불러오기"
-              onChange={(event) => setSwitchType(event.target.value)}
-            >
-              <MenuItem value="linear">리니어</MenuItem>
-              <MenuItem value="tactile">택타일</MenuItem>
-              <MenuItem value="clicky">클리키</MenuItem>
-            </Select>
-          </SwitchFormControl>
-        </FieldRow>
+              options={SWITCH_TYPES}
+              onChange={setSwitchType}
+              placeholder="스위치 타입 불러오기"
+              allowEmpty={false}
+            />
+          </SelectWrap>
 
-        <FieldRow>
-          <Label>제조사</Label>
-
-          <FormTextField
+          <FieldLabel htmlFor="switch-manufacture">제조사</FieldLabel>
+          <AdminInput
+            id="switch-manufacture"
             placeholder="제조사를 입력해주세요."
             value={manufacture}
             onChange={(event) => setManufacture(event.target.value)}
           />
-        </FieldRow>
+        </FieldGrid>
       </Section>
 
       <Section>
-        <SoundTitle variant="h6">스위치 사운드</SoundTitle>
+        <SectionTitle>스위치 사운드</SectionTitle>
 
         <SoundUpload
           soundFiles={soundFiles}
@@ -160,132 +163,15 @@ export default function SwitchForm({ switchData }: Props) {
         />
       </Section>
 
-      <BottomActions>
-        <SecondaryActionButton
-          type="button"
-          variant="outlined"
-          onClick={() => router.push("/admin/switches")}
-        >
-          취소
-        </SecondaryActionButton>
+      <StickyActions>
+        <PlainButton onClick={() => router.push("/admin/switches")}>취소</PlainButton>
 
-        <SecondaryActionButton type="button" variant="outlined">
-          임시 저장
-        </SecondaryActionButton>
-
-        <PrimaryActionButton
-          type="button"
-          variant="contained"
-          disableElevation
-          onClick={handleSubmit}
-          disabled={loading}
-        >
+        <PrimaryButton onClick={handleSubmit} disabled={loading}>
           {loading ? "등록 중..." : isEdit ? "수정 완료" : "스위치 등록"}
-        </PrimaryActionButton>
-      </BottomActions>
+        </PrimaryButton>
+      </StickyActions>
     </FormWrap>
   );
 }
 
-const FormWrap = styled(Box)({});
-
-const Section = styled(Box)({
-  marginBottom: "60px",
-});
-
-const SectionTitle = styled(Typography)(({ theme }) => ({
-  marginBottom: "24px",
-  fontSize: "1.25rem",
-  fontWeight: 400,
-  color: theme.palette.grey[800],
-}));
-
-const SoundTitle = styled(Typography)(({ theme }) => ({
-  marginBottom: "8px",
-  fontSize: "1.25rem",
-  fontWeight: 400,
-  color: theme.palette.grey[800],
-}));
-
-const FieldRow = styled(Box)({
-  display: "flex",
-  alignItems: "center",
-  gap: "10px",
-  maxWidth: "800px",
-  marginBottom: "16px",
-});
-
-const Label = styled(Typography)(({ theme }) => ({
-  minWidth: "130px",
-  color: theme.palette.text.secondary,
-  fontSize: "1rem",
-  fontWeight: 400,
-}));
-
-const FormTextField = styled(TextField)({
-  width: "100%",
-
-  "& .MuiOutlinedInput-root": {
-    borderRadius: "5px",
-  },
-});
-
-const SwitchFormControl = styled(FormControl)({
-  width: "100%",
-
-  "& .MuiOutlinedInput-root": {
-    borderRadius: "5px",
-  },
-});
-
-const BottomActions = styled(Box)({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  width: "100%",
-  gap: "10px",
-  marginTop: "80px",
-  boxSizing: "border-box",
-});
-
-const ActionButton = styled(Button)({
-  width: "200px",
-  height: "56px",
-  padding: "16px 20px",
-  boxSizing: "border-box",
-  borderRadius: "5px",
-  fontSize: "1.25rem",
-  fontWeight: 400,
-  textTransform: "none",
-  transition: "all .3s ease",
-});
-
-const SecondaryActionButton = styled(ActionButton)(({ theme }) => ({
-  border: `1px solid ${theme.palette.divider}`,
-  color: theme.palette.grey[800],
-  backgroundColor: theme.palette.background.default,
-
-  "&:hover": {
-    borderColor: theme.palette.primary.main,
-    color: theme.palette.background.default,
-    backgroundColor: theme.palette.primary.main,
-  },
-}));
-
-const PrimaryActionButton = styled(ActionButton)(({ theme }) => ({
-  border: `1px solid ${theme.palette.primary.main}`,
-  color: theme.palette.common.white,
-  backgroundColor: theme.palette.primary.main,
-
-  "&:hover": {
-    border: `1px solid ${theme.palette.primary.main}`,
-    color: theme.palette.primary.main,
-    backgroundColor: theme.palette.background.default,
-  },
-
-  "&.Mui-disabled": {
-    borderColor: theme.palette.grey[300],
-    color: theme.palette.common.white,
-    backgroundColor: theme.palette.grey[300],
-  },
-}));
+const SelectWrap = styled("div")({ maxWidth: "320px" });

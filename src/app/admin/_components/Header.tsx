@@ -2,9 +2,8 @@
 
 import { useState, type MouseEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { alpha, styled } from "@mui/material/styles";
+import { styled } from "@mui/material/styles";
 import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
 import IconButton from "@mui/material/IconButton";
 import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
@@ -65,9 +64,7 @@ export default function Header({ title, children, adminName, onLogout }: HeaderP
 
   return (
     <HeaderWrapper>
-      <Title variant="h5" fontWeight="bold">
-        {headerTitle}
-      </Title>
+      <Title>{headerTitle}</Title>
 
       <RightArea>
         <NotificationButton type="button" aria-label="알림">
@@ -115,125 +112,100 @@ export default function Header({ title, children, adminName, onLogout }: HeaderP
 
 // 스타일드 컴포넌트
 
-const HeaderWrapper = styled("header")(() => ({
-  width: "100%",
+const HeaderWrapper = styled("header")({
+  height: "48px",
+  marginBottom: "28px",
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
-  padding: "0 0 40px 0",
-  boxSizing: "border-box",
+  gap: "16px",
+});
+
+const Title = styled("h1")(({ theme }) => ({
+  margin: 0,
+  color: theme.palette.text.primary,
+  fontSize: "26px",
+  fontWeight: 700,
+  lineHeight: 1.3,
+  letterSpacing: "-0.02em",
 }));
 
-const Title = styled(Typography)(({ theme }) => ({
-  color: theme.palette.grey[800],
-}));
-
-const RightArea = styled(Box)(() => ({
+const RightArea = styled(Box)({
   display: "flex",
   alignItems: "center",
-  gap: "32px",
-}));
+  gap: "4px",
+});
 
 const NotificationButton = styled(IconButton)(({ theme }) => ({
-  width: "36px",
-  height: "36px",
-  padding: 0,
-  color: theme.palette.grey[800],
-  transition: "all .3s ease",
+  width: "44px",
+  height: "44px",
+  color: theme.palette.text.primary,
 
-  "& svg": {
-    fontSize: "1.75rem",
-  },
+  "& svg": { fontSize: "24px" },
 
   "&:hover": {
-    backgroundColor: theme.palette.secondary.main,
     color: theme.palette.primary.main,
-  },
-
-  "&:focus-visible": {
-    outline: `2px solid ${alpha(theme.palette.primary.main, 0.35)}`,
-    outlineOffset: "2px",
+    backgroundColor: theme.palette.secondary.main,
   },
 }));
 
 const ProfileTrigger = styled("button", {
   shouldForwardProp: (prop) => prop !== "isOpen",
 })<{ isOpen: boolean }>(({ theme, isOpen }) => ({
-  height: "40px",
-  display: "inline-flex",
-  alignItems: "center",
-  gap: "8px",
-  padding: "4px 8px 4px 4px",
+  height: "44px",
+  padding: "0 8px",
   border: 0,
-  borderRadius: "999px",
-  boxSizing: "border-box",
-  cursor: "pointer",
+  borderRadius: "8px",
+  display: "flex",
+  alignItems: "center",
+  gap: "6px",
   color: theme.palette.text.primary,
   backgroundColor: isOpen ? theme.palette.secondary.main : "transparent",
-  transition: "all .3s ease",
+  cursor: "pointer",
+  transition: "background-color .2s ease",
 
-  "& svg": {
-    fontSize: "1.25rem",
-    color: "inherit",
-  },
+  "& svg": { fontSize: "20px" },
 
-  "&:hover": {
-    backgroundColor: theme.palette.secondary.main,
-    color: theme.palette.primary.main,
-  },
-
-  "&:focus-visible": {
-    outline: `2px solid ${alpha(theme.palette.primary.main, 0.35)}`,
-    outlineOffset: "2px",
-  },
+  "&:hover": { backgroundColor: theme.palette.secondary.main },
 }));
 
 const AdminAvatar = styled(Box)(({ theme }) => ({
   width: "32px",
   height: "32px",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
   borderRadius: "50%",
+  display: "grid",
+  placeItems: "center",
+  color: theme.palette.common.white,
   backgroundColor: theme.palette.primary.main,
-  color: theme.palette.grey[50],
-  fontSize: "1rem",
-  fontWeight: 700,
+  fontSize: "14px",
+  fontWeight: 600,
   lineHeight: 1,
 }));
 
-const ProfileMenu = styled(Menu)(({ theme }) => ({
+const ProfileMenu = styled(Menu)({
   "& .MuiPaper-root": {
-    minWidth: "132px",
-    marginTop: "8px",
+    width: "150px",
+    marginTop: "6px",
     borderRadius: "12px",
-    border: `1px solid ${theme.palette.divider}`,
-    backgroundColor: theme.palette.background.default,
-    boxShadow: theme.shadows[3],
+    boxShadow: "0 6px 24px rgba(0, 0, 0, 0.16)",
   },
 
-  "& .MuiList-root": {
-    padding: "6px",
-  },
-}));
+  "& .MuiList-root": { padding: "6px" },
+});
 
 const LogoutItem = styled(MenuItem)(({ theme }) => ({
-  minHeight: "38px",
+  height: "44px",
+  padding: "0 14px",
+  borderRadius: "8px",
   display: "flex",
   alignItems: "center",
   gap: "8px",
-  padding: "8px 10px",
-  borderRadius: "8px",
   color: theme.palette.text.primary,
-  fontSize: "0.9375rem",
+  fontSize: "15px",
   fontWeight: 500,
+  letterSpacing: "-0.02em",
 
-  "& svg": {
-    fontSize: "1.125rem",
-  },
+  "& svg": { fontSize: "18px" },
 
-  "&:hover": {
-    backgroundColor: theme.palette.secondary.main,
-    color: theme.palette.primary.main,
-  },
+  "&:hover, &.Mui-focusVisible": { backgroundColor: theme.palette.background.subtle },
 }));
