@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 
 import { deleteSwitchClient } from "@/lib/api/switchesClient";
 import SearchField from "../../_common/_components/SearchField";
-import AlertDialog from "../../_common/_components/AlertDialog";
+import { confirmDelete } from "../../_common/confirmDelete";
+import { showAlert } from "@/store/useDialogStore";
+import AlertDialog from "@/common/components/AlertDialog";
 import {
   TopBar,
   TotalCount,
@@ -83,12 +85,19 @@ export default function SwitchTable({ switches }: Props) {
   };
 
   const handleDelete = async () => {
-    if (!selectedId) return;
-
-    await deleteSwitchClient(selectedId);
+    const target = switches.find((sw) => sw.switch_id === selectedId);
 
     handleMenuClose();
-    router.refresh();
+    if (!target) return;
+
+    if (!(await confirmDelete("스위치", target.switch_name, "등록된 사운드와 이 스위치의 재생 기록도 함께 삭제되고, 연결된 상품에서도 빠집니다."))) return;
+
+    try {
+      await deleteSwitchClient(target.switch_id);
+      router.refresh(); // 삭제 후 목록 새로고침
+    } catch {
+      await showAlert("스위치를 삭제하지 못했습니다. 잠시 후 다시 시도해주세요.", "삭제 실패");
+    }
   };
 
   const handleEdit = () => {

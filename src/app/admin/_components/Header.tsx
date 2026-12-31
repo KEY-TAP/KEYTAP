@@ -16,6 +16,7 @@ import LogoutOutlinedIcon from "@mui/icons-material/LogoutOutlined";
 
 import { useAdminAuth } from "./AdminAuthContext";
 import { supabase } from "@/lib/supabaseClient";
+import { showAlert } from "@/store/useDialogStore";
 
 type HeaderProps = {
   title?: ReactNode;
@@ -55,7 +56,7 @@ export default function Header({ title, children, adminName, onLogout }: HeaderP
     const { error } = await supabase.auth.signOut();
 
     if (error) {
-      alert("로그아웃 중 오류가 발생했습니다.");
+      await showAlert("로그아웃 중 오류가 발생했습니다.");
       return;
     }
 

@@ -13,7 +13,7 @@ import {
   linkSwitchToProductClient,
 } from "@/lib/api/productsClients";
 import ImageUpload, { type ImageItem } from "@/app/admin/products/_components/ImageUpload";
-import AlertDialog from "@/app/admin/_common/_components/AlertDialog";
+import AlertDialog from "@/common/components/AlertDialog";
 import {
   FormWrap,
   Section,

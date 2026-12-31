@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 
 import { deleteUserClient, getCurrentUserId, getCurrentUserRole, updateUserRoleClient } from "@/lib/api/usersClient";
 import SearchField from "../../_common/_components/SearchField";
+import { confirmDelete } from "../../_common/confirmDelete";
+import { showAlert } from "@/store/useDialogStore";
 import {
   TopBar,
   TotalCount,
@@ -107,12 +109,19 @@ export default function UserTable({ users }: Props) {
   };
 
   const handleDelete = async () => {
-    if (!selectedId) return;
-
-    await deleteUserClient(selectedId);
+    const target = users.find((user) => user.user_id === selectedId);
 
     handleMenuClose();
-    router.refresh();
+    if (!target) return;
+
+    if (!(await confirmDelete("회원", `${target.name} (${target.email})`, "계정이 삭제되어 더 이상 로그인할 수 없습니다."))) return;
+
+    try {
+      await deleteUserClient(target.user_id);
+      router.refresh(); // 삭제 후 목록 새로고침
+    } catch (error) {
+      await showAlert(error instanceof Error ? error.message : "회원 삭제 중 오류가 발생했습니다.", "삭제 실패");
+    }
   };
 
   // role 변경 (셀렉트박스 클릭 시)

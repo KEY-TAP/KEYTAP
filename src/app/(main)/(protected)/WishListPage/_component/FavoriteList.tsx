@@ -15,6 +15,7 @@ import ProductCard from "@/common/components/ProductCard";
 
 // api
 import { getCurrentUserId, unlikeProductClient } from "@/lib/api/likesClient";
+import { showAlert } from "@/store/useDialogStore";
 
 interface Sound {
   sound_id: number;
@@ -137,7 +138,7 @@ export default function FavoriteList({ products }: Props) {
       setItems((prev) => prev.filter((item) => item.product_id !== productId));
       setSelectedIds((prev) => prev.filter((id) => id !== productId));
     } catch {
-      alert("찜 해제 중 오류가 발생했습니다.");
+      await showAlert("찜 해제 중 오류가 발생했습니다.");
     }
   };
 

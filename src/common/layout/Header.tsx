@@ -9,6 +9,8 @@ import { useRouter } from "next/navigation";
 // supabase
 import { supabase } from "@/lib/supabaseClient";
 
+import { showAlert } from "@/store/useDialogStore";
+
 // mui
 import AppBar from "@mui/material/AppBar";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
@@ -55,7 +57,7 @@ export default function Header() {
       const { error } = await supabase.auth.signOut();
 
       if (error) {
-        alert("로그아웃 중 오류가 발생했습니다.");
+        await showAlert("로그아웃 중 오류가 발생했습니다.");
         return;
       }
 

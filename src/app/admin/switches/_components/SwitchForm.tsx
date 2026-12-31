@@ -21,7 +21,9 @@ import {
 import { PlainButton, PrimaryButton } from "@/app/admin/_common/_components/tableStyles";
 import OptionSelect from "@/common/components/OptionSelect";
 import SoundUpload from "./SoundUpload";
-import type { SoundType } from "@/types/sound";
+import { SOUND_TYPE_LABELS, type SoundType } from "@/types/sound";
+import { confirmDelete } from "@/app/admin/_common/confirmDelete";
+import { showAlert } from "@/store/useDialogStore";
 
 interface Sound {
   sound_id: number;
@@ -68,8 +70,15 @@ export default function SwitchForm({ switchData }: Props) {
     const target = existingSounds.find((sound) => sound.sound_id === soundId);
     if (!target) return;
 
-    await deleteSoundClient(soundId, target.sound_url);
-    setExistingSounds((prev) => prev.filter((sound) => sound.sound_id !== soundId));
+    const label = SOUND_TYPE_LABELS[target.sound_type as SoundType] ?? target.sound_type;
+    if (!(await confirmDelete("사운드", `${label} 사운드`, "'수정 완료'를 누르지 않아도 바로 삭제됩니다."))) return;
+
+    try {
+      await deleteSoundClient(soundId, target.sound_url);
+      setExistingSounds((prev) => prev.filter((sound) => sound.sound_id !== soundId));
+    } catch {
+      await showAlert("사운드를 삭제하지 못했습니다. 잠시 후 다시 시도해주세요.", "삭제 실패");
+    }
   };
 
   const handleSubmit = async () => {
