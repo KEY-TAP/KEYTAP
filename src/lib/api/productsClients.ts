@@ -64,6 +64,36 @@ export async function uploadProductImageClient(file: File, productId: number, is
   return publicUrl;
 }
 
+// 등록된 이미지 삭제 (DB → Storage 순서)
+export async function deleteProductImageClient(imageId: number, imageUrl: string) {
+  // 권한 규칙(RLS)에 막히면 에러 없이 0건 삭제로 끝나므로, 삭제된 행을 받아서 확인
+  const { data, error } = await supabase.from("product_images").delete().eq("image_id", imageId).select("image_id");
+
+  if (error) throw new Error(error.message);
+  if (!data || data.length === 0) throw new Error("삭제된 이미지가 없습니다.");
+
+  // DB에서 지워지면 화면에는 더 이상 나오지 않으므로, 파일 삭제 실패는 안내하지 않고 기록만 남김
+  const filePath = imageUrl.split("/product-images/")[1];
+  if (!filePath) return;
+
+  const { error: storageError } = await supabase.storage.from("product-images").remove([decodeURIComponent(filePath)]);
+
+  if (storageError) console.error("상품 이미지 파일 삭제 실패:", storageError.message);
+}
+
+// 등록된 이미지 중에서 대표 이미지 변경 (imageId가 null이면 대표 해제)
+export async function setPrimaryProductImageClient(productId: number, imageId: number | null) {
+  const { error: resetError } = await supabase.from("product_images").update({ is_primary: false }).eq("fk_product_id", productId);
+
+  if (resetError) throw new Error(resetError.message);
+  if (imageId === null) return;
+
+  const { data, error } = await supabase.from("product_images").update({ is_primary: true }).eq("image_id", imageId).select("image_id");
+
+  if (error) throw new Error(error.message);
+  if (!data || data.length === 0) throw new Error("변경된 이미지가 없습니다.");
+}
+
 // 상품-스위치 연결
 export async function linkSwitchToProductClient(productId: number, switchId: number, optionName?: string, isDefault?: boolean) {
   const { error } = await supabase.from("product_switches").insert({

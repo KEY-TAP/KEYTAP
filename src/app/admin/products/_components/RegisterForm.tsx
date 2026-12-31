@@ -12,7 +12,7 @@ import {
   uploadProductImageClient,
   linkSwitchToProductClient,
 } from "@/lib/api/productsClients";
-import ImageUpload from "@/app/admin/products/_components/ImageUpload";
+import ImageUpload, { type ImageItem } from "@/app/admin/products/_components/ImageUpload";
 import AlertDialog from "@/app/admin/_common/_components/AlertDialog";
 import {
   FormWrap,
@@ -54,8 +54,8 @@ export default function RegisterForm({ brands, switches }: Props) {
   const [description, setDescription] = useState("");
   const [selectedSwitchIds, setSelectedSwitchIds] = useState<number[]>([]);
   const [hashTags, setHashTags] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
-  const [primaryIndex, setPrimaryIndex] = useState<number | null>(null);
+  const [images, setImages] = useState<ImageItem[]>([]);
+  const [primaryImageKey, setPrimaryImageKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [uploadErrorMessage, setUploadErrorMessage] = useState<string | null>(
     null,
@@ -102,22 +102,18 @@ export default function RegisterForm({ brands, switches }: Props) {
         );
       }
 
-      if (files.length > 0) {
+      const newImages = images.filter((image): image is ImageItem & { file: File } => image.file !== undefined);
+
+      if (newImages.length > 0) {
         const results = await Promise.allSettled(
-          files.map((file, index) =>
-            uploadProductImageClient(
-              file,
-              product.product_id,
-              index === primaryIndex,
-            ),
+          newImages.map(({ key, file }) =>
+            uploadProductImageClient(file, product.product_id, key === primaryImageKey),
           ),
         );
 
-        const failedFiles = results
-          .map((result, index) =>
-            result.status === "rejected" ? files[index].name : null,
-          )
-          .filter((name): name is string => name !== null);
+        const failedFiles = newImages
+          .filter((_, index) => results[index].status === "rejected")
+          .map((image) => image.name);
 
         if (failedFiles.length > 0) {
           setUploadErrorMessage(
@@ -233,10 +229,10 @@ export default function RegisterForm({ brands, switches }: Props) {
           <SectionTitle>상품 이미지</SectionTitle>
 
           <ImageUpload
-            files={files}
-            onChange={setFiles}
-            primaryIndex={primaryIndex}
-            onPrimaryChange={setPrimaryIndex}
+            items={images}
+            onChange={setImages}
+            primaryKey={primaryImageKey}
+            onPrimaryChange={setPrimaryImageKey}
           />
         </Section>
 

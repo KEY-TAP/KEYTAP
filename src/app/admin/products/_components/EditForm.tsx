@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 
 import {
   updateProductClient,
+  deleteProductImageClient,
+  setPrimaryProductImageClient,
   uploadProductImageClient,
   syncProductSwitchesClient,
 } from "@/lib/api/productsClients";
-import ImageUpload from "./ImageUpload";
+import ImageUpload, { type ImageItem } from "./ImageUpload";
 import AlertDialog from "@/app/admin/_common/_components/AlertDialog";
 import {
   FormWrap,
@@ -65,6 +67,14 @@ interface Props {
   switches: Switch[];
 }
 
+// 등록된 이미지 → 이미지 목록 한 줄
+const toImageItem = (image: ExistingImage): ImageItem => ({
+  key: `image-${image.image_id}`,
+  url: image.image_url,
+  name: "등록된 이미지",
+  imageId: image.image_id,
+});
+
 export default function EditForm({ product, brands, switches }: Props) {
   const router = useRouter();
 
@@ -80,10 +90,17 @@ export default function EditForm({ product, brands, switches }: Props) {
     product.switch_ids ?? [],
   );
 
-  const [files, setFiles] = useState<File[]>([]);
-  const [primaryIndex, setPrimaryIndex] = useState<number | null>(null);
+  // 이미 등록된 이미지 (등록한 순서대로)
+  const existingImages = [...(product.product_images ?? [])].sort((a, b) => a.image_id - b.image_id);
+  const existingPrimaryId = existingImages.find((image) => image.is_primary)?.image_id ?? null;
+
+  // 화면에 보이는 이미지 목록 (등록된 이미지 + 새로 고른 파일). '수정 완료'를 눌러야 실제로 반영됨
+  const [images, setImages] = useState<ImageItem[]>(() => existingImages.map(toImageItem));
+  const [primaryImageKey, setPrimaryImageKey] = useState<string | null>(
+    existingPrimaryId === null ? null : `image-${existingPrimaryId}`,
+  );
   const [loading, setLoading] = useState(false);
-  const [uploadErrorMessage, setUploadErrorMessage] = useState<string | null>(
+  const [imageErrorMessage, setImageErrorMessage] = useState<string | null>(
     null,
   );
 
@@ -93,6 +110,47 @@ export default function EditForm({ product, brands, switches }: Props) {
         ? prev.filter((id) => id !== switchId)
         : [...prev, switchId],
     );
+  };
+
+  // 이미지 변경 내용을 저장하고, 실패한 항목의 안내 문구를 돌려줌
+  const saveImages = async () => {
+    const errors: string[] = [];
+
+    // 1. 목록에서 뺀 등록 이미지 삭제
+    const removedImages = existingImages.filter((image) => !images.some((item) => item.imageId === image.image_id));
+    const deleteResults = await Promise.allSettled(
+      removedImages.map((image) => deleteProductImageClient(image.image_id, image.image_url)),
+    );
+    const failedDeleteCount = deleteResults.filter((result) => result.status === "rejected").length;
+
+    if (failedDeleteCount > 0) {
+      errors.push(`이미지 ${failedDeleteCount}개를 삭제하지 못했습니다. 잠시 후 다시 시도해주세요.`);
+    }
+
+    // 2. 새로 고른 이미지 업로드 (대표로 고른 이미지면 기존 대표는 해제됨)
+    const newImages = images.filter((item): item is ImageItem & { file: File } => item.file !== undefined);
+    const uploadResults = await Promise.allSettled(
+      newImages.map(({ key, file }) => uploadProductImageClient(file, product.product_id, key === primaryImageKey)),
+    );
+    const failedNames = newImages.filter((_, index) => uploadResults[index].status === "rejected").map((item) => item.name);
+
+    if (failedNames.length > 0) {
+      errors.push(`다음 이미지를 업로드하지 못했습니다. 이미지 용량(최대 100KB)이나 파일 형식을 확인해주세요.\n${failedNames.join("\n")}`);
+    }
+
+    // 3. 등록된 이미지 중에서 대표를 바꿨거나 해제한 경우
+    const primaryItem = images.find((item) => item.key === primaryImageKey);
+    const primaryImageId = primaryItem?.imageId ?? null;
+
+    if (!primaryItem?.file && primaryImageId !== existingPrimaryId) {
+      try {
+        await setPrimaryProductImageClient(product.product_id, primaryImageId);
+      } catch {
+        errors.push("대표 이미지를 바꾸지 못했습니다. 잠시 후 다시 시도해주세요.");
+      }
+    }
+
+    return errors;
   };
 
   const handleSubmit = async () => {
@@ -116,29 +174,11 @@ export default function EditForm({ product, brands, switches }: Props) {
       // 스위치는 전부 지우고 다시 만들지 않고 바뀐 것만 반영 (재생 기록·찜 스위치 유지)
       await syncProductSwitchesClient(product.product_id, selectedSwitchIds);
 
-      if (files.length > 0) {
-        const results = await Promise.allSettled(
-          files.map((file, index) =>
-            uploadProductImageClient(
-              file,
-              product.product_id,
-              index === primaryIndex,
-            ),
-          ),
-        );
+      const imageErrors = await saveImages();
 
-        const failedFiles = results
-          .map((result, index) =>
-            result.status === "rejected" ? files[index].name : null,
-          )
-          .filter((name): name is string => name !== null);
-
-        if (failedFiles.length > 0) {
-          setUploadErrorMessage(
-            `다른 수정 내용은 저장되었지만, 다음 이미지 업로드에 실패했습니다.\n\n${failedFiles.join("\n")}\n\n이미지 용량(최대 100KB)이나 파일 형식을 확인 후 다시 시도해주세요.`,
-          );
-          return;
-        }
+      if (imageErrors.length > 0) {
+        setImageErrorMessage(`다른 수정 내용은 저장되었지만, 일부 이미지를 반영하지 못했습니다.\n\n${imageErrors.join("\n\n")}`);
+        return;
       }
 
       router.push("/admin/products");
@@ -252,10 +292,10 @@ export default function EditForm({ product, brands, switches }: Props) {
           <SectionTitle>상품 이미지</SectionTitle>
 
           <ImageUpload
-            files={files}
-            onChange={setFiles}
-            primaryIndex={primaryIndex}
-            onPrimaryChange={setPrimaryIndex}
+            items={images}
+            onChange={setImages}
+            primaryKey={primaryImageKey}
+            onPrimaryChange={setPrimaryImageKey}
           />
         </Section>
 
@@ -269,11 +309,11 @@ export default function EditForm({ product, brands, switches }: Props) {
       </FormWrap>
 
       <AlertDialog
-        open={uploadErrorMessage !== null}
-        title="이미지 업로드 실패"
-        message={uploadErrorMessage ?? ""}
+        open={imageErrorMessage !== null}
+        title="이미지 저장 실패"
+        message={imageErrorMessage ?? ""}
         onClose={() => {
-          setUploadErrorMessage(null);
+          setImageErrorMessage(null);
           router.push("/admin/products");
           router.refresh();
         }}
