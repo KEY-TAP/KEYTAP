@@ -10,6 +10,7 @@ import ProductCarousel, {
 } from "../components/ProductCarousel";
 import { useProductStore } from "@/store/useProductStore";
 import { useBottomSheetStore } from "@/store/useBottomSheetStore";
+import { showAlert } from "@/store/useDialogStore";
 import { parseHashtags } from "@/utils/hashtags";
 import {
   getCurrentUserId,
@@ -163,7 +164,7 @@ export default function MainLayout({
       selectedProduct.product_id,
       targetSwitch.product_switch_id,
     ).catch(() => {
-      alert("찜한 스위치 변경 중 오류가 발생했습니다.");
+      void showAlert("찜한 스위치 변경 중 오류가 발생했습니다.");
     });
   }, [selectedProduct, selectedSwitchId, currentUserId, likedIds]);
 
@@ -219,7 +220,7 @@ export default function MainLayout({
         });
       }
     } catch {
-      alert("찜하기 처리 중 오류가 발생했습니다.");
+      await showAlert("찜하기 처리 중 오류가 발생했습니다.");
     }
   };
 

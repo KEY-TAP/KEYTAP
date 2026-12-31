@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 
 import { deleteProductClient } from "@/lib/api/productsClients";
 import SearchField from "../../_common/_components/SearchField";
-import AlertDialog from "../../_common/_components/AlertDialog";
+import { confirmDelete } from "../../_common/confirmDelete";
+import { showAlert } from "@/store/useDialogStore";
+import AlertDialog from "@/common/components/AlertDialog";
 import {
   TopBar,
   TotalCount,
@@ -122,12 +124,19 @@ export default function ProductTable({ products }: Props) {
   };
 
   const handleDelete = async () => {
-    if (!selectedId) return;
-
-    await deleteProductClient(selectedId);
+    const target = products.find((product) => product.product_id === selectedId);
 
     handleMenuClose();
-    router.refresh();
+    if (!target) return;
+
+    if (!(await confirmDelete("상품", target.product_name, "이미지와 찜·재생·구매 클릭 기록도 함께 삭제됩니다."))) return;
+
+    try {
+      await deleteProductClient(target.product_id);
+      router.refresh(); // 삭제 후 목록 새로고침
+    } catch {
+      await showAlert("상품을 삭제하지 못했습니다. 잠시 후 다시 시도해주세요.", "삭제 실패");
+    }
   };
 
   const handleEdit = () => {

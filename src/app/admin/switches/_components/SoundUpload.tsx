@@ -9,7 +9,7 @@ import Checkbox from "@mui/material/Checkbox";
 import MenuItem from "@mui/material/MenuItem";
 import Select from "@mui/material/Select";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
-import AlertDialog from "@/app/admin/_common/_components/AlertDialog";
+import AlertDialog from "@/common/components/AlertDialog";
 import { Guide, SmallButton, UploadActions } from "@/app/admin/_common/_components/adminFormStyles";
 import { SELECT_MENU_SX } from "@/common/components/menuSx";
 import SoundPreview from "./SoundPreview";

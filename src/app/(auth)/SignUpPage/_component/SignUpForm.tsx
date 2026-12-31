@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 // schema / hook
 import { signUpSchema, type SignUpFormValues } from "@/schemas/auth/signUpSchema";
 import { useSignUpMutation } from "@/hooks/auth/useSignUpMutation";
+import { showAlert } from "@/store/useDialogStore";
 
 // 공통 폼 스타일 / 약관 동의
 import { Wrap, Form, Title, Field, Label, InputField, SubmitButton } from "@/common/components/form/formStyles";
@@ -189,18 +190,18 @@ export default function SignUpForm() {
       const result = await signUpMutation.mutateAsync(formValues);
 
       if (!result.hasSession) {
-        alert("회원가입은 완료되었지만 로그인 세션을 가져오지 못했습니다. 다시 로그인해주세요.");
+        await showAlert("회원가입은 완료되었지만 로그인 세션을 가져오지 못했습니다. 다시 로그인해주세요.");
         router.push("/LoginPage");
         return;
       }
 
-      alert("회원가입이 완료되었습니다.");
+      await showAlert("회원가입이 완료되었습니다.");
       // 페이지를 새로 불러오며 이동 (로그인 쿠키가 반영된 상태로 서버가 다시 그림)
       window.location.replace("/MainPage");
     } catch (error) {
       const message = error instanceof Error ? error.message : "회원가입 중 오류가 발생했습니다.";
 
-      alert(message);
+      await showAlert(message);
     }
   };
 

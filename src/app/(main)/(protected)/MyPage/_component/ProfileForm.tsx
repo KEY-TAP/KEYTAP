@@ -16,6 +16,7 @@ import { useMyProfileQuery } from "@/hooks/auth/useMyProfileQuery";
 import { useUpdateMyProfileMutation } from "@/hooks/auth/useUpdateMyProfileMutation";
 import { useUpdatePasswordMutation } from "@/hooks/auth/useUpdatePasswordMutation";
 import { useWithdrawMutation } from "@/hooks/auth/useWithdrawMutation";
+import { showAlert } from "@/store/useDialogStore";
 
 // component
 import WithdrawConfirmDialog from "./WithdrawConfirmDialog";
@@ -214,14 +215,14 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
       });
 
       if (!parsedResult.success) {
-        alert(parsedResult.error.issues[0]?.message ?? "비밀번호를 입력해주세요.");
+        await showAlert(parsedResult.error.issues[0]?.message ?? "비밀번호를 입력해주세요.");
         return;
       }
 
       payload = { password: parsedResult.data.password };
     } else {
       if (withdrawInput.trim() !== WITHDRAW_CONFIRM_TEXT) {
-        alert(`"${WITHDRAW_CONFIRM_TEXT}"를 정확히 입력해주세요.`);
+        await showAlert(`"${WITHDRAW_CONFIRM_TEXT}"를 정확히 입력해주세요.`);
         return;
       }
 
@@ -231,11 +232,11 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
     try {
       await withdrawMutation.mutateAsync(payload);
 
-      alert("회원탈퇴가 완료되었습니다.");
+      await showAlert("회원탈퇴가 완료되었습니다.");
       router.replace("/MainPage");
       router.refresh();
     } catch (error) {
-      alert(getWithdrawErrorMessage(error));
+      await showAlert(getWithdrawErrorMessage(error));
     }
   };
 
@@ -256,7 +257,7 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
     });
 
     if (!parsedResult.success) {
-      alert(parsedResult.error.issues[0]?.message ?? "입력값을 확인해주세요.");
+      await showAlert(parsedResult.error.issues[0]?.message ?? "입력값을 확인해주세요.");
       return;
     }
 
@@ -302,13 +303,13 @@ function ProfileFormContent({ profile }: { profile: ProfileData }) {
         });
       }
 
-      alert(
+      await showAlert(
         shouldUpdatePassword
           ? "회원 정보와 비밀번호가 수정되었습니다."
           : "회원 정보가 수정되었습니다.",
       );
     } catch (error) {
-      alert(getSubmitErrorMessage(error));
+      await showAlert(getSubmitErrorMessage(error));
     }
   };
 

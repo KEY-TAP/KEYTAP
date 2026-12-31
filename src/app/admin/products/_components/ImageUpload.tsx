@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { styled } from "@mui/material/styles";
 import Checkbox from "@mui/material/Checkbox";
 import Radio from "@mui/material/Radio";
-import AlertDialog from "@/app/admin/_common/_components/AlertDialog";
+import AlertDialog from "@/common/components/AlertDialog";
 import { Guide, SmallButton, UploadActions } from "@/app/admin/_common/_components/adminFormStyles";
 
 // 최대 이미지 용량 (100KB) - 안내 문구와 동일한 기준

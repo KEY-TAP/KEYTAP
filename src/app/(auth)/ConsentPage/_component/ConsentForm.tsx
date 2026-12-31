@@ -7,6 +7,7 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { consentSchema, type ConsentFormValues } from "@/schemas/auth/signUpSchema";
 import { completeSocialSignUp } from "@/lib/api/auth/completeSocialSignUp";
+import { showAlert } from "@/store/useDialogStore";
 
 // 공통 폼 스타일 / 약관 동의
 import {
@@ -134,11 +135,11 @@ export default function ConsentForm() {
 
     try {
       await completeSocialSignUp(formValues);
-      alert("가입이 완료되었습니다.");
+      await showAlert("가입이 완료되었습니다.");
       window.location.replace("/MainPage");
     } catch (error) {
       const message = error instanceof Error ? error.message : "가입 처리 중 오류가 발생했습니다.";
-      alert(message);
+      await showAlert(message);
       setIsSubmitting(false);
     }
   };

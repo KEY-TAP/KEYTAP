@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabaseClient";
 // schema / hook
 import { loginSchema, type LoginFormValues } from "@/schemas/auth/loginSchema";
 import { useSignInMutation } from "@/hooks/auth/useSignInMutation";
+import { showAlert } from "@/store/useDialogStore";
 
 // mui
 import { styled } from "@mui/material/styles";
@@ -52,7 +53,7 @@ export default function LoginForm() {
 
   const signInMutation = useSignInMutation();
 
-  const comingSoon = () => alert("준비중입니다.");
+  const comingSoon = () => showAlert("준비중입니다.");
 
   const handleGoogleLogin = async () => {
     const { error } = await supabase.auth.signInWithOAuth({
@@ -63,7 +64,7 @@ export default function LoginForm() {
     });
 
     if (error) {
-      alert("구글 로그인 중 오류가 발생했습니다.");
+      await showAlert("구글 로그인 중 오류가 발생했습니다.");
     }
   };
 
@@ -142,7 +143,7 @@ export default function LoginForm() {
     try {
       await signInMutation.mutateAsync(formValues);
 
-      alert("로그인되었습니다.");
+      await showAlert("로그인되었습니다.");
       // 내부 경로만 허용 (//example.com, /\example.com 같은 외부 주소로 보내는 값은 제외)
       const isSafeRedirect =
         !!redirectTo &&
@@ -158,7 +159,7 @@ export default function LoginForm() {
           ? error.message
           : "로그인 중 오류가 발생했습니다.";
 
-      alert(message);
+      await showAlert(message);
     }
   };
 

@@ -7,7 +7,7 @@ import Image from "next/image";
 import logoImage from "../../../public/logo.png";
 
 import { styled } from "@mui/material/styles";
-import AlertDialog from "@/app/admin/_common/_components/AlertDialog";
+import AlertDialog from "@/common/components/AlertDialog";
 import { isPrivacyPolicyRevisionPending } from "@/constants/policies";
 
 // 처리방침 변경 예정 여부: 서버(빌드)에서는 표시하지 않고, 브라우저에서 현재 시각으로 판단

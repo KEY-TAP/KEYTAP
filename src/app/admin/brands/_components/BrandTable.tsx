@@ -6,7 +6,9 @@ import { useRouter } from "next/navigation";
 import { deleteBrandClient } from "@/lib/api/brandsClient";
 import BrandRegisterModal from "./BrandRegisterModal";
 import SearchField from "../../_common/_components/SearchField";
-import AlertDialog from "../../_common/_components/AlertDialog";
+import { confirmDelete } from "../../_common/confirmDelete";
+import { showAlert } from "@/store/useDialogStore";
+import AlertDialog from "@/common/components/AlertDialog";
 import {
   TopBar,
   TotalCount,
@@ -93,12 +95,29 @@ export default function BrandTable({ brands }: Props) {
   };
 
   const handleDelete = async () => {
-    if (!selectedId) return;
-
-    await deleteBrandClient(selectedId);
+    const target = brands.find((brand) => brand.brand_id === selectedId);
 
     handleMenuClose();
-    router.refresh(); // 삭제 후 목록 새로고침
+    if (!target) return;
+
+    // 상품에는 브랜드가 꼭 있어야 해서, 상품이 있는 브랜드는 DB에서 삭제가 거부됨
+    const productCount = target.products?.length ?? 0;
+    if (productCount > 0) {
+      await showAlert(
+        `${target.brand_name}에 등록된 상품이 ${productCount}개 있어 삭제할 수 없습니다.\n상품의 브랜드를 바꾸거나 상품을 먼저 삭제해주세요.`,
+        "브랜드 삭제",
+      );
+      return;
+    }
+
+    if (!(await confirmDelete("브랜드", target.brand_name, "등록된 상품이 없는 브랜드입니다."))) return;
+
+    try {
+      await deleteBrandClient(target.brand_id);
+      router.refresh(); // 삭제 후 목록 새로고침
+    } catch {
+      await showAlert("브랜드를 삭제하지 못했습니다. 잠시 후 다시 시도해주세요.", "삭제 실패");
+    }
   };
 
   // 모달에서 등록 완료 후 호출되는 콜백
