@@ -17,7 +17,8 @@ export interface KeyboardColor {
   modifier: KeycapColor; // 기능 키(Tab, Shift 등)
   space: KeycapColor; // 스페이스바
   pressed: { top: string; text: string }; // 누른 키
-  spacePressedTop?: string; // 누른 스페이스바 (스페이스바가 pressed와 같은 색인 제품만 지정)
+  accent?: KeycapColor; // 포인트 색 키 (없으면 기능 키와 같은 색)
+  accentPressedTop?: string; // 누른 스페이스바·포인트 키 (원래 색이 pressed와 같은 제품만 지정)
 }
 
 const GV8M_8K_KEY: KeycapColor = { top: "#EFE5D8", side: "#CBBDA9", text: "#4A4037" };
@@ -44,6 +45,7 @@ export const KEYBOARD_COLORS: Record<number, KeyboardColor> = {
     letter: VANGUARD_KEY,
     modifier: VANGUARD_KEY,
     space: VANGUARD_KEY,
+    accent: { top: "#22386E", side: "#111D3D", text: "#E9ECF2" },
     pressed: { top: "#7F8AA3", text: "#0C1018" },
   },
   // VM87 HE
@@ -75,6 +77,7 @@ export const KEYBOARD_COLORS: Record<number, KeyboardColor> = {
     modifier: { top: "#1D1B1F", side: "#08070A", text: "#EFA190" },
     space: { top: "#EFA190", side: "#C97A69", text: "#26211F" },
     pressed: { top: "#EFA190", text: "#26211F" },
-    spacePressedTop: "#DC8D7C",
+    accent: { top: "#EFA190", side: "#C97A69", text: "#26211F" },
+    accentPressedTop: "#DC8D7C",
   },
 };
