@@ -13,6 +13,7 @@ import { useTheme } from "@mui/material/styles";
 
 // utils
 import { KEYBOARD_ROWS } from "@/utils/keyRow";
+import { KEYBOARD_COLORS, type KeyboardColor } from "@/utils/keycapColors";
 import { recordPlayClient } from "@/lib/api/playsClient";
 import { playKeySound, preloadKeySound, unlockKeySound } from "@/utils/keySound";
 import { KEY_SOUND_TYPES, findKeySound, getInputKeyCode } from "@/utils/keySoundType";
@@ -29,8 +30,32 @@ const DISPLAY_PLACEHOLDER = "입력한 텍스트가 이곳에 표시됩니다";
 // 모바일은 입력창을 눌러야 키보드가 열리므로 누르는 곳임을 알려줌
 const MOBILE_PLACEHOLDER = "이곳을 터치하여 입력해보세요";
 
-// 글자·숫자·기호·Space를 뺀 기능 키(Tab, Shift, Enter 등)인지 → 키 색을 다르게 표시
-const isModifierKey = (key: KeyItem) => key.label.length > 1 && key.code !== "Space";
+// 키 종류별로 색을 다르게 표시 (글자·숫자·기호 / Tab, Shift 같은 기능 키 / 스페이스바)
+type KeyKind = "letter" | "modifier" | "space";
+const getKeyKind = (key: KeyItem): KeyKind => {
+  if (key.code === "Space") return "space";
+  return key.label.length > 1 ? "modifier" : "letter";
+};
+
+// 제품별 색을 CSS 변수로 넘겨서, 제품을 바꿔도 키마다 스타일을 새로 만들지 않게 함
+const getKeyboardColorVars = (color: KeyboardColor) =>
+  ({
+    "--case": color.case,
+    "--case-side": color.caseSide,
+    "--plate": color.plate,
+    "--letter-top": color.letter.top,
+    "--letter-side": color.letter.side,
+    "--letter-text": color.letter.text,
+    "--modifier-top": color.modifier.top,
+    "--modifier-side": color.modifier.side,
+    "--modifier-text": color.modifier.text,
+    "--space-top": color.space.top,
+    "--space-side": color.space.side,
+    "--space-text": color.space.text,
+    "--pressed-top": color.pressed.top,
+    "--pressed-text": color.pressed.text,
+    "--space-pressed-top": color.spacePressedTop,
+  }) as React.CSSProperties;
 
 interface Sound {
   sound_id: number;
@@ -103,6 +128,9 @@ export default function MainComponent({ products }: Props) {
 
   // 선택된 제품 안에서 실제로 사운드를 재생할 스위치
   const selectedSwitch = selectedProduct?.switches.find((sw) => sw.switch_id === selectedSwitchId) ?? selectedProduct?.switches[0] ?? null;
+
+  // 선택된 제품의 키캡 색 (등록되지 않은 제품은 undefined → KeyboardCase의 기본 색)
+  const keyboardColor = selectedProduct ? KEYBOARD_COLORS[selectedProduct.product_id] : undefined;
 
   // long 사운드 오디오 객체 (재생/정지 제어용)
   const longAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -386,18 +414,26 @@ export default function MainComponent({ products }: Props) {
         {!isMobile && (
           <KeyboardWrap>
             <KeyboardInner>
-              {KEYBOARD_ROWS.map((row, rowIndex) => (
-                <KeyRow key={`row-${rowIndex}`}>
-                  {row.map((key, index) => {
-                    const isPressed = key.code ? pressedKeys.has(key.code) : false;
-                    return (
-                      <KeyButton key={`${key.label}-${index}`} type="button" active={isPressed ? 1 : 0} modifier={isModifierKey(key) ? 1 : 0} widthRatio={key.width ?? 1} onMouseDown={() => handleVirtualKeyDown(key)} onMouseUp={() => handleVirtualKeyUp(key)} onMouseLeave={() => handleVirtualKeyUp(key)} onTouchStart={() => handleVirtualKeyDown(key)} onTouchEnd={() => handleVirtualKeyUp(key)} onContextMenu={(e) => e.preventDefault()}>
-                        {key.label}
-                      </KeyButton>
-                    );
-                  })}
-                </KeyRow>
-              ))}
+              <KeyboardCase style={keyboardColor && getKeyboardColorVars(keyboardColor)}>
+                <KeyboardPlate>
+                  {KEYBOARD_ROWS.map((row, rowIndex) => (
+                    <KeyRow key={`row-${rowIndex}`}>
+                      {row.map((key) => {
+                        const isPressed = key.code ? pressedKeys.has(key.code) : false;
+                        return (
+                          <KeyButton key={key.code} type="button" aria-label={key.label} active={isPressed ? 1 : 0} kind={getKeyKind(key)} widthRatio={key.width ?? 1} onMouseDown={() => handleVirtualKeyDown(key)} onMouseUp={() => handleVirtualKeyUp(key)} onMouseLeave={() => handleVirtualKeyUp(key)} onTouchStart={() => handleVirtualKeyDown(key)} onTouchEnd={() => handleVirtualKeyUp(key)} onContextMenu={(e) => e.preventDefault()}>
+                            <span className="keycap">
+                              <span className="face">
+                                <KeyLabels item={key} />
+                              </span>
+                            </span>
+                          </KeyButton>
+                        );
+                      })}
+                    </KeyRow>
+                  ))}
+                </KeyboardPlate>
+              </KeyboardCase>
             </KeyboardInner>
           </KeyboardWrap>
         )}
@@ -576,65 +612,154 @@ const FakeCaret = styled("span")(({ theme }) => ({
 const KeyboardWrap = styled(Box)(({ theme }) => ({
   width: "100%",
   marginTop: "20px",
-  padding: "28px",
+  padding: "32px 28px 40px",
   borderRadius: "16px",
   background: theme.palette.background.subtle,
-  [theme.breakpoints.down("md")]: { padding: "16px" },
+  [theme.breakpoints.down("md")]: { padding: "16px 16px 24px" },
 }));
 
 // 넓은 화면에서 키가 옆으로 너무 늘어나지 않게 최대 폭을 두고 가운데에 놓음
+// 안쪽 크기는 cqw(이 상자 폭의 1%)로 정해서, 폭이 줄면 키보드 전체가 같은 비율로 작아짐
 const KeyboardInner = styled(Box)(() => ({
+  containerType: "inline-size",
   width: "100%",
   maxWidth: "1000px",
   margin: "0 auto",
 }));
 
-const KeyRow = styled(Box)(() => ({
-  display: "flex",
-  gap: "7px",
-  marginBottom: "9px",
-  "&:last-of-type": { marginBottom: 0 },
+// 케이스: 색은 CSS 변수로 받고, 색이 없는 제품은 여기 적힌 기본 색을 씀
+const KeyboardCase = styled(Box)(({ theme }) => {
+  const { side, modifier, modifierSide, plate } = theme.palette.keycap;
+
+  return {
+    "--case": theme.palette.secondary.main,
+    "--case-side": modifierSide,
+    "--plate": plate,
+    "--letter-top": theme.palette.common.white,
+    "--letter-side": side,
+    "--letter-text": theme.palette.text.secondary,
+    "--modifier-top": modifier,
+    "--modifier-side": modifierSide,
+    "--modifier-text": theme.palette.text.secondary,
+    "--space-top": theme.palette.common.white,
+    "--space-side": side,
+    "--space-text": theme.palette.text.secondary,
+    "--pressed-top": theme.palette.primary.main,
+    "--pressed-text": theme.palette.common.white,
+
+    padding: "1.15cqw",
+    borderRadius: "1.3cqw",
+    background: "var(--case)",
+    boxShadow: `0 .5cqw 0 var(--case-side), 0 1.6cqw 2.4cqw -1cqw ${alpha(theme.palette.primary.main, 0.35)}`,
+    transition: "background-color .2s ease",
+    "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+  };
+});
+
+const KeyboardPlate = styled(Box)(() => ({
+  padding: ".35cqw",
+  borderRadius: ".7cqw",
+  background: "var(--plate)",
 }));
 
-const KeyButton = styled("button", {
-  shouldForwardProp: (prop) => prop !== "active" && prop !== "modifier" && prop !== "widthRatio",
-})<{ active?: number; modifier?: number; widthRatio?: number }>(({ theme, active, modifier, widthRatio }) => {
-  const { side, modifier: modifierFace, modifierSide } = theme.palette.keycap;
+const KeyRow = styled(Box)(() => ({ display: "flex" }));
 
+const KeyButton = styled("button", {
+  shouldForwardProp: (prop) => prop !== "active" && prop !== "kind" && prop !== "widthRatio",
+})<{ active?: number; kind: KeyKind; widthRatio: number }>(({ active, kind, widthRatio }) => {
+  // 누를 땐 바로 바뀜
   const pressed = {
-    transform: "translateY(2px)",
-    background: theme.palette.primary.main,
-    color: theme.palette.common.white,
-    boxShadow: "0 0 0 transparent",
-    // 누를 땐 바로 바뀜
-    transition: "none",
+    "& .keycap": { transform: "translateY(.4cqw)", transition: "none" },
+    "& .face": {
+      bottom: ".75cqw",
+      backgroundColor: kind === "space" ? "var(--space-pressed-top, var(--pressed-top))" : "var(--pressed-top)",
+      color: "var(--pressed-text)",
+      transition: "none",
+    },
+    "& .face::before": { opacity: 0, transition: "none" },
   };
 
   return {
-    flex: `${widthRatio ?? 1} 1 0`,
+    // 키 사이 간격도 버튼에 포함해서, 틈을 눌러도 가까운 키가 눌림
+    flex: `${widthRatio} 1 0`,
     minWidth: 0,
-    height: "56px",
-    padding: 0,
-    borderRadius: "9px",
+    boxSizing: "border-box",
+    padding: ".2cqw",
     border: "none",
-    background: modifier ? modifierFace : theme.palette.common.white,
-    color: theme.palette.text.secondary,
+    background: "transparent",
     fontFamily: "inherit",
-    fontSize: modifier ? "14px" : "15px",
-    fontWeight: 500,
-    boxShadow: `0 2px 0 ${modifier ? modifierSide : side}`,
+    letterSpacing: "inherit",
     cursor: "pointer",
     userSelect: "none",
-    // 뗄 땐 눌림 색이 서서히 사라지게 해서 방금 친 키의 잔상이 남음
-    transition: "transform .12s ease, background-color .5s ease, color .5s ease, box-shadow .5s ease",
-    "&:active": pressed,
 
-    // 태블릿: 키 폭이 좁아 Backspace 같은 긴 이름이 넘치지 않게 글자를 줄임
-    [theme.breakpoints.down("md")]: { fontSize: modifier ? "clamp(10px, 1.5vw, 12px)" : "15px" },
+    // 키캡 옆면
+    "& .keycap": {
+      position: "relative",
+      display: "block",
+      height: "5.9cqw",
+      borderRadius: ".65cqw",
+      background: `var(--${kind}-side)`,
+      transition: "transform .12s ease, background-color .2s ease",
+    },
+    // 키캡 윗면. 뗄 땐 눌림 색이 서서히 사라지게 해서 방금 친 키의 잔상이 남음
+    "& .face": {
+      position: "absolute",
+      inset: ".2cqw .6cqw 1.05cqw",
+      borderRadius: ".5cqw",
+      backgroundColor: `var(--${kind}-top)`,
+      color: `var(--${kind}-text)`,
+      transition: "background-color .5s ease, color .5s ease",
+    },
+    // 윗면 양쪽 끝을 살짝 어둡게 해서 오목한 느낌을 줌
+    "& .face::before": {
+      content: '""',
+      position: "absolute",
+      inset: 0,
+      borderRadius: "inherit",
+      background: "linear-gradient(90deg, rgba(0, 0, 0, .06), transparent 30%, transparent 72%, rgba(0, 0, 0, .05))",
+      transition: "opacity .5s ease",
+    },
+    "@media (prefers-reduced-motion: reduce)": {
+      "& .keycap, & .face, & .face::before": { transition: "none" },
+    },
 
-    ...(active && pressed),
+    // 실제 키보드로 누른 키(active)와 마우스로 누른 키(:active)에 같은 모양을 적용
+    [active ? "&, &:active" : "&:active"]: pressed,
   };
 });
+
+// 키에 적힌 글자: 기능 키는 이름만, 글자 키는 영문 + 한글, 숫자·기호 키는 Shift 기호 + 원래 글자
+function KeyLabels({ item }: { item: KeyItem }) {
+  const kind = getKeyKind(item);
+
+  if (kind === "space") return null;
+  if (kind === "modifier") return <KeyLabel position="center">{item.label}</KeyLabel>;
+
+  return (
+    <>
+      <KeyLabel position="top">{item.shiftLabel ?? item.label}</KeyLabel>
+      {item.shiftLabel && <KeyLabel position="bottomLeft">{item.label}</KeyLabel>}
+      {item.hangul && <KeyLabel position="bottomRight">{item.hangul}</KeyLabel>}
+    </>
+  );
+}
+
+// 태블릿에서 키가 작아져도 읽을 수 있게 글자 크기에 최솟값을 둠
+const KEY_LABEL_STYLES = {
+  top: { left: ".6cqw", top: ".55cqw", fontSize: "max(10px, 1.45cqw)", fontWeight: 600 },
+  bottomLeft: { left: ".6cqw", bottom: ".45cqw", fontSize: "max(10px, 1.25cqw)", fontWeight: 600 },
+  bottomRight: { right: ".6cqw", bottom: ".45cqw", fontSize: "max(10px, 1.2cqw)", fontWeight: 500 },
+  center: { left: ".65cqw", top: "50%", transform: "translateY(-50%)", fontSize: "max(10px, 1.22cqw)", fontWeight: 600 },
+} as const;
+
+const KeyLabel = styled("span", {
+  shouldForwardProp: (prop) => prop !== "position",
+})<{ position: keyof typeof KEY_LABEL_STYLES }>(({ position }) => ({
+  position: "absolute",
+  lineHeight: 1,
+  whiteSpace: "nowrap",
+  ...KEY_LABEL_STYLES[position],
+}));
 
 // 모바일 키보드를 열기 위한 실제 입력칸 (보이는 글자는 DisplayText가 표시)
 const HiddenMobileInput = styled("textarea")(() => ({

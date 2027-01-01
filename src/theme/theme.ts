@@ -29,6 +29,7 @@ const COLORS = {
   keycapSide: "#CDD1DF", // 글자 키 아래쪽 옆면
   keycapModifier: "#DFE2EE", // 기능 키(Tab, Shift 등) 윗면
   keycapModifierSide: "#BCC2D6", // 기능 키 아래쪽 옆면
+  keycapPlate: "#8F97B3", // 키 사이로 보이는 판
 };
 
 /**
@@ -46,11 +47,11 @@ declare module "@mui/material/styles" {
   }
   interface Palette {
     input: { border: string; placeholder: string };
-    keycap: { side: string; modifier: string; modifierSide: string };
+    keycap: { side: string; modifier: string; modifierSide: string; plate: string };
   }
   interface PaletteOptions {
     input?: { border: string; placeholder: string };
-    keycap?: { side: string; modifier: string; modifierSide: string };
+    keycap?: { side: string; modifier: string; modifierSide: string; plate: string };
   }
 }
 
@@ -99,6 +100,7 @@ const baseTheme = createTheme({
       side: COLORS.keycapSide,
       modifier: COLORS.keycapModifier,
       modifierSide: COLORS.keycapModifierSide,
+      plate: COLORS.keycapPlate,
     },
 
     divider: COLORS.grey200,
