@@ -3,12 +3,18 @@
 import { useState } from "react";
 import { styled } from "@mui/material/styles";
 import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
-import TextField from "@mui/material/TextField";
-import Button from "@mui/material/Button";
-import Modal from "@mui/material/Modal";
+import Dialog from "@mui/material/Dialog";
 import IconButton from "@mui/material/IconButton";
 import CloseIcon from "@mui/icons-material/Close";
+import {
+  DIALOG_PAPER_SX,
+  DialogHeading,
+  Field,
+  InputField,
+  Label,
+  OutlineButton,
+  SubmitButton,
+} from "@/common/components/form/formStyles";
 import { createBrandClient, updateBrandClient } from "@/lib/api/brandsClient";
 
 // 등록 창을 수정에도 같이 씀: 수정 모드에서는 수정할 브랜드(editBrand)를 넘겨받음
@@ -69,115 +75,58 @@ export default function BrandRegisterModal({ open, onClose, onSuccess, editBrand
   };
 
   return (
-    /*
-      MUI Modal 컴포넌트
-      open: true면 모달 표시, false면 숨김
-      onClose: 모달 바깥 클릭하거나 ESC 누르면 닫힘
-    */
-    <ModalContent open={open} onClose={handleClose}>
-      <ModalBox>
-        {/* 모달 헤더 */}
-        <ModalHeader>
-          <ModalTitle>{isEdit ? "브랜드 수정" : "브랜드 등록"}</ModalTitle>
-          <IconButton onClick={handleClose}>
-            <CloseIcon />
-          </IconButton>
-        </ModalHeader>
+    // 창 바깥을 누르거나 ESC를 누르면 닫힘
+    <Dialog open={open} onClose={handleClose} sx={BRAND_DIALOG_SX} aria-labelledby="brand-dialog-title">
+      <DialogHeader>
+        <DialogHeading id="brand-dialog-title">{isEdit ? "브랜드 수정" : "브랜드 등록"}</DialogHeading>
+        <CloseButton aria-label="닫기" onClick={handleClose}>
+          <CloseIcon />
+        </CloseButton>
+      </DialogHeader>
 
-        {/* 입력 필드 */}
-        <ModalInputField>
-          <ModalInputLabel>브랜드명</ModalInputLabel>
-          <ModalInput
-            fullWidth
-            placeholder="브랜드명을 입력해주세요."
-            value={brandName}
-            onChange={(e) => setBrandName(e.target.value)}
-            // 엔터 키로도 등록·수정 가능
-            onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-          />
-        </ModalInputField>
+      <Field sx={{ mt: "16px" }}>
+        <Label htmlFor="brand-name">브랜드명</Label>
+        <InputField
+          id="brand-name"
+          fullWidth
+          placeholder="브랜드명을 입력해주세요."
+          value={brandName}
+          onChange={(e) => setBrandName(e.target.value)}
+          // 엔터 키로도 등록·수정 가능
+          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+        />
+      </Field>
 
-        {/* 버튼 */}
-        <ButtonWrap>
-          <Button variant="outlined" onClick={handleClose}>
-            취소
-          </Button>
-          <Button variant="contained" onClick={handleSubmit} disabled={loading}>
-            {submitLabel}
-          </Button>
-        </ButtonWrap>
-      </ModalBox>
-    </ModalContent>
+      <Buttons>
+        <OutlineButton variant="outlined" onClick={handleClose}>
+          취소
+        </OutlineButton>
+        <SubmitButton variant="contained" onClick={handleSubmit} disabled={loading}>
+          {submitLabel}
+        </SubmitButton>
+      </Buttons>
+    </Dialog>
   );
 }
 
-const ModalContent = styled(Modal)({
-  backgroundColor: "rgba(0, 0, 0, 0.66)",
-});
+const BRAND_DIALOG_SX = [DIALOG_PAPER_SX, { "& .MuiDialog-paper": { maxWidth: "440px" } }];
 
-const ModalBox = styled(Box)(({ theme }) => ({
-  position: "absolute",
-  top: "50%",
-  left: "50%",
-  transform: "translate(-50%, -50%)",
-  width: 1000,
-  backgroundColor: theme.palette.background.paper,
-  borderRadius: "10px",
-  padding: "28px",
-  boxSizing: "border-box",
-}));
-
-const ModalHeader = styled(Box)(({ theme }) => ({
+const DialogHeader = styled(Box)({
   display: "flex",
+  alignItems: "center",
   justifyContent: "space-between",
-  alignItems: "center",
-  marginBottom: "46px",
+});
 
-  "& .MuiIconButton-root": {
-    color: theme.palette.grey[900],
-  },
+const CloseButton = styled(IconButton)(({ theme }) => ({
+  width: "44px",
+  height: "44px",
+  marginRight: "-12px",
+  borderRadius: "8px",
+  color: theme.palette.text.primary,
 }));
 
-const ModalTitle = styled(Typography)({
-  fontSize: "1.5rem",
-  fontWeight: 500,
-});
-
-const ModalInputField = styled(Box)({
-  width: "100%",
-
+const Buttons = styled(Box)({
   display: "flex",
-  alignItems: "center",
-  gap: "30px",
-
-  marginBottom: "74px",
-});
-
-const ModalInputLabel = styled(Typography)({
-  maxWidth: "130px",
-  fontSize: "1rem",
-  fontWeight: 300,
-});
-
-const ModalInput = styled(TextField)({
-  width: "calc(100% - 160px)",
-  maxWidth: "666px",
-  borderRadius: "5px",
-});
-
-const ButtonWrap = styled(Box)({
-  display: "flex",
-  justifyContent: "flex-end",
   gap: "10px",
-
-  "& .MuiButton-root": {
-    width: "200px",
-    height: "48px",
-    padding: "15px",
-    boxSizing: "border-box",
-    borderRadius: "5px",
-
-    fontSize: "1.125rem",
-    fontWeight: 500,
-  },
+  marginTop: "24px",
 });

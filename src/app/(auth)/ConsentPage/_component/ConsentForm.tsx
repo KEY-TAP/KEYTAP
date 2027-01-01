@@ -7,15 +7,25 @@ import React, { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { consentSchema, type ConsentFormValues } from "@/schemas/auth/signUpSchema";
 import { completeSocialSignUp } from "@/lib/api/auth/completeSocialSignUp";
+import { showAlert } from "@/store/useDialogStore";
 
 // 공통 폼 스타일 / 약관 동의
-import { Wrap, Form, Title, Field, Label, InputWrap, InputField, SubmitButton } from "../../_component/authFormStyles";
-import AgreementFields, { AGREEMENT_NAMES, type AgreementName } from "../../_component/AgreementFields";
-import OptionalInfoFields from "../../_component/OptionalInfoFields";
+import {
+  Wrap,
+  Form,
+  Title,
+  Description,
+  Field,
+  Label,
+  InputField,
+  SubmitButton,
+  TextLinkButton,
+} from "@/common/components/form/formStyles";
+import AgreementFields, { AGREEMENT_NAMES, type AgreementName } from "@/common/components/form/AgreementFields";
+import OptionalInfoFields from "@/common/components/form/OptionalInfoFields";
 
 // mui
-import { styled } from "@mui/material/styles";
-import Typography from "@mui/material/Typography";
+import Box from "@mui/material/Box";
 
 type FieldErrors = Partial<Record<keyof ConsentFormValues, string>>;
 
@@ -125,11 +135,11 @@ export default function ConsentForm() {
 
     try {
       await completeSocialSignUp(formValues);
-      alert("가입이 완료되었습니다.");
+      await showAlert("가입이 완료되었습니다.");
       window.location.replace("/MainPage");
     } catch (error) {
       const message = error instanceof Error ? error.message : "가입 처리 중 오류가 발생했습니다.";
-      alert(message);
+      await showAlert(message);
       setIsSubmitting(false);
     }
   };
@@ -144,37 +154,31 @@ export default function ConsentForm() {
 
   return (
     <Wrap aria-label="약관 동의 폼">
-      <Title variant="h2" sx={{ mb: 1.5 }}>
-        약관 동의
-      </Title>
+      <Title>약관 동의</Title>
       <Description>구글 계정으로 처음 오셨어요. Keytap을 이용하려면 아래 내용에 동의해주세요.</Description>
 
-      <Form method="post" onSubmit={onSubmit}>
+      <Form method="post" onSubmit={onSubmit} style={{ marginTop: "28px" }}>
         {/* 로그인한 구글 계정 (수정 불가) */}
         <Field>
           <Label htmlFor="consent-email">구글 계정</Label>
-          <InputWrap>
-            <InputField id="consent-email" name="email" fullWidth size="small" value={email} InputProps={{ readOnly: true }} />
-          </InputWrap>
+          <InputField id="consent-email" name="email" fullWidth size="small" value={email} InputProps={{ readOnly: true }} />
         </Field>
 
         {/* 이름 (구글 이름으로 미리 채움) */}
         <Field>
           <Label htmlFor="consent-name">이름</Label>
-          <InputWrap>
-            <InputField
-              id="consent-name"
-              name="name"
-              autoComplete="name"
-              fullWidth
-              placeholder="이름을 입력해주세요."
-              size="small"
-              value={formValues.name}
-              onChange={handleNameChange}
-              error={!!errors.name}
-              helperText={errors.name}
-            />
-          </InputWrap>
+          <InputField
+            id="consent-name"
+            name="name"
+            autoComplete="name"
+            fullWidth
+            placeholder="이름을 입력해주세요."
+            size="small"
+            value={formValues.name}
+            onChange={handleNameChange}
+            error={!!errors.name}
+            helperText={errors.name}
+          />
         </Field>
 
         {/* 성별·출생연도 (선택) */}
@@ -188,54 +192,16 @@ export default function ConsentForm() {
         {/* 약관동의 */}
         <AgreementFields values={formValues} errors={errors} onToggleAll={handleAgreeAllChange} onToggle={handleAgreeItemChange} />
 
-        <SubmitButton type="submit" fullWidth variant="contained" disabled={isSubmitting}>
-          {isSubmitting ? "처리 중..." : "동의하고 시작하기"}
-        </SubmitButton>
+        <Box sx={{ mt: "12px", display: "flex", flexDirection: "column", alignItems: "center", gap: "4px" }}>
+          <SubmitButton type="submit" variant="contained" disabled={isSubmitting}>
+            {isSubmitting ? "처리 중..." : "동의하고 시작하기"}
+          </SubmitButton>
 
-        <CancelButton type="button" onClick={handleCancel} disabled={isSubmitting}>
-          동의하지 않고 로그아웃
-        </CancelButton>
+          <TextLinkButton type="button" onClick={handleCancel} disabled={isSubmitting}>
+            동의하지 않고 로그아웃
+          </TextLinkButton>
+        </Box>
       </Form>
     </Wrap>
   );
 }
-
-// 스타일드 컴포넌트
-const Description = styled(Typography)(({ theme }) => ({
-  fontSize: "1rem",
-  lineHeight: 1.5,
-  color: theme.palette.text.secondary,
-  marginBottom: "40px",
-
-  [theme.breakpoints.down("md")]: {
-    marginBottom: "30px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    marginBottom: "20px",
-    fontSize: "0.875rem",
-  },
-}));
-
-const CancelButton = styled("button")(({ theme }) => ({
-  display: "block",
-  margin: "16px auto 0",
-  padding: "4px 8px",
-  border: "none",
-  background: "none",
-  fontFamily: "inherit",
-  fontSize: "0.875rem",
-  color: theme.palette.text.secondary,
-  textDecoration: "underline",
-  cursor: "pointer",
-
-  "&:focus-visible": {
-    outline: `2px solid ${theme.palette.primary.main}`,
-    outlineOffset: "2px",
-  },
-
-  "&:disabled": {
-    cursor: "default",
-    opacity: 0.6,
-  },
-}));

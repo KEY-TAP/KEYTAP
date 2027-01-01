@@ -2,8 +2,7 @@
 
 import type { ReactNode } from "react";
 
-import Box from "@mui/material/Box";
-import { styled } from "@mui/material/styles";
+import { alpha, styled } from "@mui/material/styles";
 
 interface ChartBoxProps {
   title: string;
@@ -15,39 +14,23 @@ export default function ChartBox({ title, children }: ChartBoxProps) {
     <ChartContainer>
       <ChartTitle>{title}</ChartTitle>
 
-      <ChartContent>{children}</ChartContent>
+      {children}
     </ChartContainer>
   );
 }
 
-const ChartContainer = styled(Box)(() => ({
-  display: "flex",
-  flexDirection: "column",
-
-  width: "100%",
-  padding: "0 20px 0 0",
-  boxSizing: "border-box",
-
-  overflow: "hidden",
+const ChartContainer = styled("section")(({ theme }) => ({
+  minWidth: 0,
+  padding: "24px",
+  borderRadius: "12px",
+  backgroundColor: theme.palette.background.paper,
+  boxShadow: `0 4px 20px ${alpha(theme.palette.primary.main, 0.08)}`,
 }));
 
 const ChartTitle = styled("h2")(({ theme }) => ({
-  ...theme.typography.body2,
-
   margin: 0,
-  marginBottom: "50px",
-  fontSize: "1rem",
-  fontWeight: "400",
-  color: theme.palette.grey[600],
-}));
-
-const ChartContent = styled(Box)(() => ({
-  position: "relative",
-  flex: 1,
-
-  width: "100%",
-  minWidth: 0,
-  minHeight: 0,
-
-  overflow: "hidden",
+  color: theme.palette.text.primary,
+  fontSize: "18px",
+  fontWeight: 700,
+  lineHeight: 1.4,
 }));

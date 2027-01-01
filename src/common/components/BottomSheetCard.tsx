@@ -2,12 +2,12 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 
 // mui
-import { styled, alpha } from "@mui/material/styles";
+import { styled } from "@mui/material/styles";
 import Typography from "@mui/material/Typography";
-import FavoriteIcon from "@mui/icons-material/Favorite";
+
+import ProductThumb from "./ProductThumb";
 
 type ProductCardProps = {
   imageSrc?: string;
@@ -29,7 +29,7 @@ type ProductCardProps = {
 };
 
 export default function BottomSheetCard({
-  imageSrc = "/image/default-image.png",
+  imageSrc,
   title,
   price,
   tags,
@@ -75,48 +75,23 @@ export default function BottomSheetCard({
 
   return (
     <CardWrap>
-      <ThumbArea>
-        {showCheck && (
-          <CheckButton
-            type="button"
-            active={checked ? 1 : 0}
-            onClick={handleToggleCheck}
-            aria-label={checked ? "선택 해제" : "선택"}
-          >
-            {checked && <CheckMark />}
-          </CheckButton>
-        )}
-
-        <ThumbInner>
-          <StyledImage
-            src={imageSrc}
-            alt={title}
-            fill
-            sizes="(max-width: 680px) 50vw, (max-width: 980px) 33vw, 320px"
-          />
-        </ThumbInner>
-
-        {showLike && (
-          <LikeButton
-            type="button"
-            active={liked ? 1 : 0}
-            onClick={handleToggleLike}
-            aria-label={liked ? "찜 해제" : "찜"}
-          >
-            <FavoriteIcon />
-          </LikeButton>
-        )}
-      </ThumbArea>
+      <ProductThumb
+        imageSrc={imageSrc}
+        title={title}
+        sizes="(max-width: 679px) 44vw, (max-width: 979px) 33vw, 20vw"
+        showCheck={showCheck}
+        showLike={showLike}
+        checked={checked}
+        liked={liked}
+        onToggleCheck={handleToggleCheck}
+        onToggleLike={handleToggleLike}
+      />
 
       <InfoArea>
-        <TitleText>{title}</TitleText>
+        <TitleText active={checked ? 1 : 0}>{title}</TitleText>
 
         {displayTags.length > 0 ? (
-          <TagList>
-            {displayTags.map((tag) => (
-              <TagBadge key={tag}>{tag}</TagBadge>
-            ))}
-          </TagList>
+          displayTags.map((tag) => <TagBadge key={tag}>{tag}</TagBadge>)
         ) : formattedPrice ? (
           <PriceText>{formattedPrice}</PriceText>
         ) : null}
@@ -125,99 +100,28 @@ export default function BottomSheetCard({
   );
 }
 
+type ActiveProps = { active?: number };
+const activeOption = { shouldForwardProp: (prop: PropertyKey) => prop !== "active" };
+
 const CardWrap = styled("div")(() => ({
   width: "100%",
 }));
 
-const ThumbArea = styled("dl")(() => ({
-  position: "relative",
-  margin: "0px",
-}));
-
-const ThumbInner = styled("div")(({ theme }) => ({
-  position: "relative",
-  width: "100%",
-  aspectRatio: "1 / 1",
-  overflow: "hidden",
-  background: theme.palette.grey[200],
-}));
-
-const StyledImage = styled(Image)(() => ({
-  objectFit: "cover",
-}));
-
-const CheckButton = styled("button", {
-  shouldForwardProp: (prop) => prop !== "active",
-})<{ active?: number }>(({ theme, active }) => ({
-  position: "absolute",
-  top: "8px",
-  left: "8px",
-  zIndex: 2,
-  width: "32px",
-  height: "32px",
-  border: "none",
-  padding: "0px",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  cursor: "pointer",
-  background: active ? theme.palette.grey[600] : theme.palette.common.white,
-  color: theme.palette.common.white,
-}));
-
-const CheckMark = styled("span")(() => ({
-  position: "relative",
-  display: "inline-block",
-  width: "10px",
-  height: "10px",
-  border: "2px solid currentColor",
-  borderTop: "none",
-  borderLeft: "none",
-  transform: "rotate(45deg)",
-  boxSizing: "border-box",
-  marginBottom: "2px",
-}));
-
-const LikeButton = styled("button", {
-  shouldForwardProp: (prop) => prop !== "active",
-})<{ active?: number }>(({ active }) => ({
-  position: "absolute",
-  right: "8px",
-  bottom: "8px",
-  zIndex: 2,
-  width: "32px",
-  height: "32px",
-  border: "none",
-  padding: "0px",
-  background: "transparent",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  cursor: "pointer",
-  fontSize: "2rem",
-  lineHeight: 1,
-  color: active ? "#FF4B4B" : "#FFFFFF",
-}));
-
-const InfoArea = styled("dt")(({ theme }) => ({
-  margin: "0px",
+// 제품명 → 태그 순서로 한 줄에 두고, 좁으면 태그가 아래로 내려감
+const InfoArea = styled("div")(() => ({
   paddingTop: "12px",
-  textAlign: "center",
-
-  [theme.breakpoints.down("md")]: {
-    paddingTop: "10px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    paddingTop: "8px",
-  },
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  gap: "4px 8px",
 }));
 
-const TitleText = styled(Typography)(() => ({
-  fontSize: "14px",
-  fontWeight: 400,
-  lineHeight: 1.45,
-  color: "#555555",
+const TitleText = styled(Typography, activeOption)<ActiveProps>(({ theme, active }) => ({
+  fontSize: "16px",
+  fontWeight: 600,
+  lineHeight: 1.4,
+  letterSpacing: "-0.02em",
+  color: active ? theme.palette.primary.main : theme.palette.text.primary,
   display: "-webkit-box",
   WebkitLineClamp: 2,
   WebkitBoxOrient: "vertical",
@@ -226,31 +130,22 @@ const TitleText = styled(Typography)(() => ({
   wordBreak: "keep-all",
 }));
 
-// 해시태그는 제품명보다 작은 배지로 표시 (정보 순서: 제품명 → 태그)
-const TagList = styled("div")(() => ({
-  marginTop: "8px",
-  display: "flex",
-  justifyContent: "center",
-  gap: "4px",
-  overflow: "hidden",
-}));
-
 const TagBadge = styled("span")(({ theme }) => ({
   flexShrink: 0,
-  padding: "3px 8px",
+  padding: "1px 7px",
   borderRadius: "4px",
-  background: alpha(theme.palette.primary.main, 0.08),
+  background: theme.palette.secondary.main,
   color: theme.palette.primary.main,
   fontSize: "12px",
   fontWeight: 600,
-  lineHeight: 1.4,
+  lineHeight: 1.6,
   whiteSpace: "nowrap",
 }));
 
 const PriceText = styled(Typography)(({ theme }) => ({
-  marginTop: "10px",
   fontSize: "12px",
   fontWeight: 500,
-  lineHeight: 1.2,
+  lineHeight: 1.6,
+  letterSpacing: "-0.02em",
   color: theme.palette.common.black,
 }));

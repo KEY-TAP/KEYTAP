@@ -1,8 +1,6 @@
 "use client";
 
 import { styled } from "@mui/material/styles";
-import Box from "@mui/material/Box";
-import Typography from "@mui/material/Typography";
 
 interface Product {
   name: string;
@@ -16,33 +14,49 @@ interface Props {
 
 export default function PopularProducts({ products }: Props) {
   return (
-    <Box sx={{ p: 0, m: 0 }}>
+    <List>
       {products.map((p, i) => (
         <ListItem key={i}>
-          <Typography variant="body2" color="text.disabled" sx={{ minWidth: 16 }}>
-            {i + 1}
-          </Typography>
-          <Box>
-            <Typography variant="body2" fontWeight="bold">
-              {p.name}
-            </Typography>
-            <Typography variant="caption" color="text.secondary">
-              {p.brand} · 좋아요 {p.count}개
-            </Typography>
-          </Box>
+          <Rank>{i + 1}</Rank>
+          <span>
+            <Name>{p.name}</Name>
+            <Detail>
+              {p.brand}, 좋아요 {p.count}개
+            </Detail>
+          </span>
         </ListItem>
       ))}
-    </Box>
+    </List>
   );
 }
 
-const ListItem = styled(Box)(({ theme }) => ({
+const List = styled("ol")({ marginTop: "12px" });
+
+const ListItem = styled("li")({
   display: "flex",
   alignItems: "center",
-  gap: "12px",
+  gap: "16px",
   padding: "10px 0",
-  borderBottom: `1px solid ${theme.palette.divider}`,
-  "&:last-child": {
-    borderBottom: "none",
-  },
+});
+
+const Rank = styled("span")(({ theme }) => ({
+  width: "20px",
+  color: theme.palette.primary.main,
+  fontSize: "16px",
+  fontWeight: 700,
+  textAlign: "center",
+}));
+
+const Name = styled("strong")(({ theme }) => ({
+  display: "block",
+  color: theme.palette.text.primary,
+  fontSize: "15px",
+  fontWeight: 600,
+  lineHeight: 1.5,
+}));
+
+const Detail = styled("span")(({ theme }) => ({
+  color: theme.palette.text.secondary,
+  fontSize: "14px",
+  lineHeight: 1.5,
 }));

@@ -4,7 +4,6 @@
 
 import Link from "next/link";
 import { styled } from "@mui/material/styles";
-import Typography from "@mui/material/Typography";
 
 import PolicyBlocks from "./PolicyBlocks";
 import type { PolicyDocument, PolicyRevisionNotice } from "@/constants/policies";
@@ -26,274 +25,222 @@ type PolicyPageLayoutProps = {
 export default function PolicyPageLayout({ kind, policy, notice }: PolicyPageLayoutProps) {
   return (
     <PageWrap>
-      <Inner>
-        <Title as="h1">{policy.title}</Title>
-        <EffectiveDate>시행일 {policy.effectiveDate}</EffectiveDate>
+      <Title>{policy.title}</Title>
+      <EffectiveDate>시행일 {policy.effectiveDate}</EffectiveDate>
 
-        <Tabs aria-label="약관 문서">
-          {POLICY_TABS.map((tab) => (
-            <TabLink
-              key={tab.kind}
-              href={tab.href}
-              active={tab.kind === kind}
-              aria-current={tab.kind === kind ? "page" : undefined}
-            >
-              {tab.label}
-            </TabLink>
-          ))}
-        </Tabs>
+      <Tabs aria-label="약관 문서">
+        {POLICY_TABS.map((tab) => (
+          <TabLink
+            key={tab.kind}
+            href={tab.href}
+            active={tab.kind === kind}
+            aria-current={tab.kind === kind ? "page" : undefined}
+          >
+            {tab.label}
+          </TabLink>
+        ))}
+      </Tabs>
 
-        {notice && (
-          <Notice aria-label={notice.title}>
-            <NoticeTitle>{notice.title}</NoticeTitle>
-            <NoticeDate>
-              공고일 {notice.announcedDate} · 시행일 {notice.effectiveDate}
-            </NoticeDate>
-            <NoticeSummary>{notice.summary}</NoticeSummary>
-            <NoticeList>
-              {notice.changes.map((change) => (
-                <li key={change.article}>
-                  <NoticeArticle>{change.article}</NoticeArticle>
-                  <span>{change.text}</span>
-                </li>
-              ))}
-            </NoticeList>
-          </Notice>
-        )}
-
-        {policy.intro && <Intro>{policy.intro}</Intro>}
-
-        <Toc aria-label="목차">
-          <TocTitle>목차</TocTitle>
-          <TocList>
-            {policy.articles.map((article) => (
-              <li key={article.id}>
-                <a href={`#${article.id}`}>{article.title}</a>
+      {notice && (
+        <Notice aria-label={notice.title}>
+          <NoticeTitle>{notice.title}</NoticeTitle>
+          <NoticeDate>
+            공고일 {notice.announcedDate}, 시행일 {notice.effectiveDate}
+          </NoticeDate>
+          <NoticeSummary>{notice.summary}</NoticeSummary>
+          <NoticeList>
+            {notice.changes.map((change) => (
+              <li key={change.article}>
+                <NoticeArticle>{change.article}</NoticeArticle>
+                <span>{change.text}</span>
               </li>
             ))}
-          </TocList>
-        </Toc>
+          </NoticeList>
+        </Notice>
+      )}
 
-        {policy.articles.map((article) => (
-          <Article key={article.id} id={article.id}>
-            <ArticleTitle>{article.title}</ArticleTitle>
-            <PolicyBlocks blocks={article.blocks} />
-          </Article>
-        ))}
-      </Inner>
+      {policy.intro && <Intro>{policy.intro}</Intro>}
+
+      <Toc aria-label="목차">
+        <TocTitle>목차</TocTitle>
+        <TocList>
+          {policy.articles.map((article) => (
+            <li key={article.id}>
+              <a href={`#${article.id}`}>{article.title}</a>
+            </li>
+          ))}
+        </TocList>
+      </Toc>
+
+      {policy.articles.map((article) => (
+        <Article key={article.id} id={article.id}>
+          <ArticleTitle>{article.title}</ArticleTitle>
+          <PolicyBlocks blocks={article.blocks} />
+        </Article>
+      ))}
     </PageWrap>
   );
 }
 
-const PageWrap = styled("div")(({ theme }) => ({
-  padding: "60px 5% 180px",
-
-  [theme.breakpoints.down("md")]: {
-    padding: "50px 5% 140px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    padding: "32px 16px 100px",
-  },
-}));
-
-const Inner = styled("div")(() => ({
+// 위아래·좌우 여백은 MainLayout의 MainWrap에서 줌
+const PageWrap = styled("div")(() => ({
   maxWidth: "800px",
   margin: "0 auto",
 }));
 
-// 회원가입 화면 제목과 같은 크기
-const Title = styled(Typography)(({ theme }) => ({
-  margin: "0 0 12px",
-  textAlign: "center",
-  fontWeight: 500,
-  fontSize: "2rem",
-
-  [theme.breakpoints.down("md")]: {
-    fontSize: "1.75rem",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    marginBottom: "8px",
-    fontSize: "1.3rem",
-  },
+const Title = styled("h1")(({ theme }) => ({
+  margin: 0,
+  fontSize: "clamp(30px, 2.5vw, 36px)",
+  fontWeight: 700,
+  lineHeight: 1.3,
+  letterSpacing: "-0.02em",
+  color: theme.palette.primary.main,
 }));
 
 const EffectiveDate = styled("p")(({ theme }) => ({
-  margin: "0 0 40px",
-  textAlign: "center",
-  fontSize: "14px",
-  color: theme.palette.grey[600],
-
-  [theme.breakpoints.down("sm")]: {
-    marginBottom: "24px",
-    fontSize: "12px",
-  },
+  margin: "8px 0 0",
+  fontSize: "15px",
+  color: theme.palette.text.secondary,
 }));
 
-const Tabs = styled("nav")(({ theme }) => ({
+const Tabs = styled("nav")(() => ({
+  marginTop: "24px",
   display: "flex",
-  justifyContent: "center",
+  flexWrap: "wrap",
   gap: "8px",
-  margin: "0 0 40px",
-
-  [theme.breakpoints.down("sm")]: {
-    marginBottom: "24px",
-  },
 }));
 
 const TabLink = styled(Link, { shouldForwardProp: (prop) => prop !== "active" })<{ active: boolean }>(
   ({ theme, active }) => ({
-    minWidth: "120px",
-    height: "40px",
-    padding: "0 16px",
+    height: "44px",
+    padding: "0 18px",
     display: "inline-flex",
     alignItems: "center",
-    justifyContent: "center",
-    borderRadius: "5px",
-    border: `1px solid ${active ? theme.palette.primary.main : theme.palette.grey[200]}`,
-    backgroundColor: active ? theme.palette.primary.main : theme.palette.background.default,
-    color: active ? theme.palette.common.white : theme.palette.grey[700],
+    borderRadius: "999px",
+    backgroundColor: active ? theme.palette.primary.main : theme.palette.background.subtle,
+    color: active ? theme.palette.common.white : theme.palette.text.secondary,
     fontSize: "15px",
-    fontWeight: 500,
+    fontWeight: 600,
+    transition: "background-color .2s ease, color .2s ease",
 
-    "&:hover": {
-      borderColor: theme.palette.primary.main,
-      color: active ? theme.palette.common.white : theme.palette.primary.main,
-    },
-
-    [theme.breakpoints.down("sm")]: {
-      flex: 1,
-      minWidth: 0,
-      height: "36px",
-      fontSize: "13px",
-    },
+    "&:hover": active
+      ? {}
+      : {
+          backgroundColor: theme.palette.secondary.main,
+          color: theme.palette.primary.main,
+        },
   }),
 );
 
 // 처리방침 변경 안내 (탭 아래, 시행 전까지 표시)
 const Notice = styled("section")(({ theme }) => ({
-  margin: "0 0 40px",
-  padding: "24px",
-  border: `1px solid ${theme.palette.grey[200]}`,
-  borderRadius: "5px",
-  backgroundColor: theme.palette.background.subtle,
+  marginTop: "28px",
+  padding: "24px 28px",
+  borderRadius: "16px",
+  backgroundColor: theme.palette.secondary.main,
 }));
 
-const NoticeTitle = styled("p")(({ theme }) => ({
-  margin: "0 0 6px",
-  fontSize: "17px",
-  fontWeight: 600,
+const NoticeTitle = styled("h2")(({ theme }) => ({
+  margin: 0,
+  fontSize: "18px",
+  fontWeight: 700,
+  lineHeight: 1.4,
   color: theme.palette.primary.main,
 }));
 
 const NoticeDate = styled("p")(({ theme }) => ({
-  margin: "0 0 16px",
+  margin: "4px 0 0",
   fontSize: "14px",
-  color: theme.palette.grey[700],
+  lineHeight: 1.6,
+  color: theme.palette.text.secondary,
 }));
 
 const NoticeSummary = styled("p")(({ theme }) => ({
-  margin: "0 0 10px",
+  margin: "14px 0 0",
   fontSize: "15px",
   lineHeight: 1.7,
-  color: theme.palette.grey[800],
+  color: theme.palette.text.primary,
 }));
 
 const NoticeList = styled("ul")(({ theme }) => ({
+  margin: "12px 0 0",
+  display: "flex",
+  flexDirection: "column",
+  gap: "8px",
   fontSize: "15px",
   lineHeight: 1.7,
-  color: theme.palette.grey[700],
+  color: theme.palette.text.primary,
 
   "& li": {
     display: "flex",
-    gap: "8px",
+    gap: "14px",
   },
 }));
 
-const NoticeArticle = styled("span")(({ theme }) => ({
+const NoticeArticle = styled("strong")(() => ({
   flex: "none",
-  minWidth: "52px",
-  fontWeight: 600,
-  color: theme.palette.grey[800],
+  fontWeight: 700,
 }));
 
 const Intro = styled("p")(({ theme }) => ({
-  margin: "0 0 28px",
-  fontSize: "15px",
-  lineHeight: 1.7,
-  color: theme.palette.grey[700],
-
-  [theme.breakpoints.down("sm")]: {
-    fontSize: "13px",
-  },
+  margin: "28px 0 0",
+  fontSize: "16px",
+  lineHeight: 1.75,
+  color: theme.palette.text.secondary,
 }));
 
 const Toc = styled("nav")(({ theme }) => ({
-  margin: "0 0 44px",
-  padding: "20px 24px",
-  borderRadius: "5px",
+  marginTop: "32px",
+  padding: "24px 28px",
+  borderRadius: "16px",
   backgroundColor: theme.palette.background.subtle,
-
-  [theme.breakpoints.down("sm")]: {
-    marginBottom: "28px",
-    padding: "16px",
-  },
 }));
 
 const TocTitle = styled("strong")(({ theme }) => ({
   display: "block",
-  marginBottom: "10px",
-  fontSize: "15px",
-  color: theme.palette.grey[800],
+  marginBottom: "8px",
+  fontSize: "16px",
+  color: theme.palette.text.primary,
 }));
 
+// 두 줄로 나누되, 순서는 왼쪽 줄 위에서 아래로 읽음
 const TocList = styled("ol")(({ theme }) => ({
-  display: "grid",
-  gridTemplateColumns: "1fr 1fr",
-  gap: "6px 24px",
+  columns: 2,
+  columnGap: "32px",
+
+  "& li": { breakInside: "avoid" },
 
   "& a": {
-    fontSize: "14px",
-    color: theme.palette.grey[700],
+    minHeight: "36px",
+    display: "flex",
+    alignItems: "center",
+    fontSize: "15px",
+    lineHeight: 1.4,
+    color: theme.palette.text.secondary,
+    transition: "none",
   },
 
   "& a:hover": {
     color: theme.palette.primary.main,
+    textDecoration: "underline",
+    textUnderlineOffset: "3px",
   },
 
   [theme.breakpoints.down("sm")]: {
-    gridTemplateColumns: "1fr",
-
-    "& a": { fontSize: "13px" },
+    columns: 1,
   },
 }));
 
-const Article = styled("section")(({ theme }) => ({
-  margin: "0 0 40px",
-  // 상단 고정 헤더에 제목이 가리지 않도록
+const Article = styled("section")(() => ({
+  marginTop: "48px",
+  // 상단 고정 헤더(80px)에 제목이 가리지 않도록
   scrollMarginTop: "100px",
-
-  [theme.breakpoints.down("md")]: {
-    scrollMarginTop: "90px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    marginBottom: "32px",
-    scrollMarginTop: "84px",
-  },
 }));
 
 const ArticleTitle = styled("h2")(({ theme }) => ({
-  margin: "0 0 14px",
-  paddingBottom: "10px",
-  borderBottom: `1px solid ${theme.palette.grey[200]}`,
-  fontSize: "1.125rem",
+  margin: "0 0 12px",
+  fontSize: "21px",
   fontWeight: 700,
-  letterSpacing: "-0.02em",
-  color: theme.palette.grey[800],
-
-  [theme.breakpoints.down("sm")]: {
-    fontSize: "1rem",
-  },
+  lineHeight: 1.4,
+  color: theme.palette.text.primary,
 }));
