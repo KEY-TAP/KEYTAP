@@ -68,23 +68,20 @@ export default function DashboardLayout({
   );
 }
 
-const DashboardContainer = styled(Box)(({ theme }) => ({
+const DashboardContainer = styled(Box)({
   width: "100%",
   minWidth: 0,
-  color: theme.palette.text.primary,
-}));
+});
 
-const StatCardGrid = styled(Box)(() => ({
+const StatCardGrid = styled(Box)({
   display: "grid",
-  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(240px, 100%), 1fr))",
   gap: "20px",
-  margin: 0,
-  marginBottom: "50px",
-}));
+});
 
-const ChartGrid = styled(Box)(() => ({
+const ChartGrid = styled(Box)({
   display: "grid",
-  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-  alignItems: "stretch",
+  gridTemplateColumns: "repeat(auto-fit, minmax(min(360px, 100%), 1fr))",
   gap: "20px",
-}));
+  marginTop: "28px",
+});

@@ -10,6 +10,7 @@ import ProductCarousel, {
 } from "../components/ProductCarousel";
 import { useProductStore } from "@/store/useProductStore";
 import { useBottomSheetStore } from "@/store/useBottomSheetStore";
+import { showAlert } from "@/store/useDialogStore";
 import { parseHashtags } from "@/utils/hashtags";
 import {
   getCurrentUserId,
@@ -163,7 +164,7 @@ export default function MainLayout({
       selectedProduct.product_id,
       targetSwitch.product_switch_id,
     ).catch(() => {
-      alert("찜한 스위치 변경 중 오류가 발생했습니다.");
+      void showAlert("찜한 스위치 변경 중 오류가 발생했습니다.");
     });
   }, [selectedProduct, selectedSwitchId, currentUserId, likedIds]);
 
@@ -219,7 +220,7 @@ export default function MainLayout({
         });
       }
     } catch {
-      alert("찜하기 처리 중 오류가 발생했습니다.");
+      await showAlert("찜하기 처리 중 오류가 발생했습니다.");
     }
   };
 
@@ -253,7 +254,7 @@ export default function MainLayout({
 
   return (
     <>
-      <MainWrap>{children}</MainWrap>
+      <MainWrap {...(PAGE_PADDING[pathname] ?? DEFAULT_PADDING)}>{children}</MainWrap>
 
       {isMainPage && (
         <Suspense fallback={null}>
@@ -304,17 +305,30 @@ function BrandParamSync({
   return null;
 }
 
-const MainWrap = styled("main")(({ theme }) => ({
+// 화면별 위아래 여백 (clamp: 화면 폭에 맞춰 최솟값~최댓값 사이에서 커짐)
+type PagePadding = { paddingTop: string; paddingBottom: string };
+
+const DEFAULT_PADDING: PagePadding = { paddingTop: "clamp(40px, 4.5vw, 64px)", paddingBottom: "104px" };
+const FORM_PADDING_TOP = "clamp(40px, 5vw, 72px)";
+
+const PAGE_PADDING: Record<string, PagePadding> = {
+  // 메인은 입력창부터 More 버튼까지 첫 화면에 들어오도록 위 여백을 줄임
+  "/MainPage": { paddingTop: "36px", paddingBottom: "72px" },
+  "/LoginPage": { paddingTop: FORM_PADDING_TOP, paddingBottom: "112px" },
+  "/SignUpPage": { paddingTop: FORM_PADDING_TOP, paddingBottom: "112px" },
+  "/ConsentPage": { paddingTop: FORM_PADDING_TOP, paddingBottom: "104px" },
+  "/MyPage": { paddingTop: FORM_PADDING_TOP, paddingBottom: "96px" },
+};
+
+const MainWrap = styled("main", {
+  shouldForwardProp: (prop) => prop !== "paddingTop" && prop !== "paddingBottom",
+})<PagePadding>(({ theme, paddingTop, paddingBottom }) => ({
   width: "100%",
   margin: "0 auto",
-  padding: "52px 10%",
+  padding: `${paddingTop} 10% ${paddingBottom}`,
   boxSizing: "border-box",
 
   [theme.breakpoints.down("md")]: {
-    padding: "40px 5%",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    padding: "30px 5%",
+    padding: `${paddingTop} 5% ${paddingBottom}`,
   },
 }));

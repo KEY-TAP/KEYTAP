@@ -10,63 +10,41 @@ interface StatCardProps {
 }
 
 export default function StatCard({ label, value, secondaryValue }: StatCardProps) {
-  const hasSecondaryValue = secondaryValue !== undefined;
-
   return (
     <CardContainer>
       <CardLabel>{label}</CardLabel>
 
-      <ValueContainer>
-        <ValueText>{value.toLocaleString("ko-KR")}</ValueText>
+      <Value>
+        {value.toLocaleString("ko-KR")}
 
-        {hasSecondaryValue && (
-          <>
-            <ValueSeparator aria-hidden="true">/</ValueSeparator>
-
-            <ValueText>{secondaryValue.toLocaleString("ko-KR")}</ValueText>
-          </>
-        )}
-      </ValueContainer>
+        {secondaryValue !== undefined && <SecondaryValue> / {secondaryValue.toLocaleString("ko-KR")}</SecondaryValue>}
+      </Value>
     </CardContainer>
   );
 }
 
-const CardContainer = styled(Box)(() => ({
-  width: "100%",
-  padding: "0 20px 0 0",
-  boxSizing: "border-box",
-
-  overflow: "hidden",
+const CardContainer = styled(Box)(({ theme }) => ({
+  minWidth: 0,
+  padding: "24px",
+  borderRadius: "12px",
+  backgroundColor: theme.palette.background.subtle,
 }));
 
 const CardLabel = styled("p")(({ theme }) => ({
-  ...theme.typography.body2,
   margin: 0,
-
-  marginBottom: "8px",
-  fontSize: "1rem",
-  fontWeight: "400",
-  color: theme.palette.grey[600],
-}));
-
-const ValueContainer = styled(Box)(() => ({
-  display: "flex",
-  marginTop: 0,
-  whiteSpace: "nowrap",
-}));
-
-const ValueText = styled("strong")(({ theme }) => ({
-  ...theme.typography.h2,
-
-  color: theme.palette.grey[900],
-  fontSize: "1.875rem",
-  fontWeight: 700,
-}));
-
-const ValueSeparator = styled("span")(({ theme }) => ({
-  ...theme.typography.h2,
-
-  margin: `0 ${theme.spacing(0.75)}`,
   color: theme.palette.text.secondary,
-  fontWeight: 500,
+  fontSize: "15px",
+}));
+
+const Value = styled("p")(({ theme }) => ({
+  margin: "6px 0 0",
+  color: theme.palette.primary.main,
+  fontSize: "32px",
+  fontWeight: 700,
+  lineHeight: 1.3,
+}));
+
+const SecondaryValue = styled("span")(({ theme }) => ({
+  color: theme.palette.text.secondary,
+  fontSize: "20px",
 }));

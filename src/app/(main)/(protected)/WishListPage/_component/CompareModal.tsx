@@ -2,22 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { PLAY_ICON, PAUSE_ICON } from "@/common/icons/icons";
 
 // mui
 import { styled } from "@mui/material/styles";
 import Box from "@mui/material/Box";
 import Modal from "@mui/material/Modal";
-import IconButton from "@mui/material/IconButton";
 import Select from "@mui/material/Select";
 import MenuItem from "@mui/material/MenuItem";
-import Typography from "@mui/material/Typography";
 
 // mui icons
 import CloseIcon from "@mui/icons-material/Close";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 
 import SourceCredit from "@/common/components/SourceCredit";
+import { SELECT_MENU_SX } from "@/common/components/menuSx";
 
 export type CompareProduct = {
   id: number;
@@ -109,237 +107,191 @@ export default function CompareModal({
       onClose={handleClose}
       BackdropProps={{
         sx: {
-          backgroundColor: "rgba(0,0,0,0.6)",
+          backgroundColor: "rgba(0,0,0,0.55)",
         },
       }}
     >
       <Overlay onClick={handleClose}>
-        <ModalWrap onClick={(e) => e.stopPropagation()}>
-          <CloseButton type="button" onClick={handleClose} aria-label="닫기">
-            <CloseIcon />
-          </CloseButton>
+        <ModalWrap
+          role="dialog"
+          aria-modal="true"
+          aria-label="한눈에 비교하기"
+          columnCount={selectedItems.length}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <CloseRow>
+            <CloseButton type="button" onClick={handleClose} aria-label="닫기">
+              <CloseIcon />
+            </CloseButton>
+          </CloseRow>
 
-          <ContentWrap>
-            <ContentInner>
-              <CompareGrid>
-                {selectedItems.map((item, index) => (
-                  <CompareColumn key={`${item.id}-${index}`}>
-                    <StyledSelectWrap>
-                      <StyledSelect
-                        value={selectedIds[index] ?? item.id}
-                        onChange={(event) =>
-                          handleChange(index, event.target.value as string)
-                        }
-                        IconComponent={ExpandMoreIcon}
-                        displayEmpty
-                      >
-                        {options.map((option) => (
-                          <MenuItem key={option.id} value={option.id}>
-                            {option.title}
-                          </MenuItem>
-                        ))}
-                      </StyledSelect>
-                    </StyledSelectWrap>
+          <CompareGrid columnCount={selectedItems.length}>
+            {selectedItems.map((item, index) => {
+              const isPlaying = playingIndex === index;
 
-                    <ThumbBox>
-                      <StyledThumbImage
-                        src={item.imageSrc || "/noimg.png"}
-                        alt={item.title}
-                        fill
-                        sizes="(max-width: 1200px) 33vw, 360px"
-                      />
-                    </ThumbBox>
+              return (
+                <CompareColumn key={`${item.id}-${index}`}>
+                  <StyledSelect
+                    value={selectedIds[index] ?? item.id}
+                    onChange={(event) =>
+                      handleChange(index, event.target.value as string)
+                    }
+                    IconComponent={ExpandMoreIcon}
+                    displayEmpty
+                    SelectDisplayProps={{ "aria-label": `비교할 제품 고르기, ${item.title}` }}
+                    MenuProps={{ sx: SELECT_MENU_SX }}
+                  >
+                    {options.map((option) => (
+                      <MenuItem key={option.id} value={option.id}>
+                        {option.title}
+                      </MenuItem>
+                    ))}
+                  </StyledSelect>
 
-                    <SoundButton
-                      type="button"
-                      disabled={!item.soundUrl}
-                      onClick={() => handleTogglePlay(index, item.soundUrl)}
-                    >
-                      <Image
-                        src={playingIndex === index ? PAUSE_ICON : PLAY_ICON}
-                        alt="play icon"
-                        width={28}
-                        height={28}
-                      />
-                      <span>{item.soundLabel}</span>
-                    </SoundButton>
+                  <ThumbBox>
+                    <StyledThumbImage
+                      src={item.imageSrc || "/noimg.png"}
+                      alt={item.title}
+                      fill
+                      sizes="320px"
+                    />
+                  </ThumbBox>
 
-                    {hasAnySource && (
-                      <CompareSourceCredit text={item.sourceText} reserveSpace />
-                    )}
+                  <SoundButton
+                    type="button"
+                    active={isPlaying ? 1 : 0}
+                    aria-pressed={isPlaying}
+                    disabled={!item.soundUrl}
+                    onClick={() => handleTogglePlay(index, item.soundUrl)}
+                  >
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                      <path d={isPlaying ? "M7 5h4v14H7zM13 5h4v14h-4z" : "M8 5l12 7-12 7z"} />
+                    </svg>
+                    <span>{item.soundLabel}</span>
+                  </SoundButton>
 
-                    {item.description && (
-                      <>
-                        <DividerLine />
-                        <DescriptionText>{item.description}</DescriptionText>
-                      </>
-                    )}
-                  </CompareColumn>
-                ))}
-              </CompareGrid>
-            </ContentInner>
-          </ContentWrap>
+                  {hasAnySource && (
+                    <CompareSourceCredit text={item.sourceText} reserveSpace />
+                  )}
+
+                  {item.description && (
+                    <DescriptionText>{item.description}</DescriptionText>
+                  )}
+                </CompareColumn>
+              );
+            })}
+          </CompareGrid>
         </ModalWrap>
       </Overlay>
     </Modal>
   );
 }
 
-const Overlay = styled(Box)(({ theme }) => ({
+const Overlay = styled(Box)(() => ({
   width: "100%",
-  height: "100vh",
+  height: "100dvh",
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  padding: "40px 10%",
+  padding: "20px",
+  boxSizing: "border-box",
+  outline: "none",
+}));
+
+type ColumnCountProps = { columnCount: number };
+const columnCountOption = {
+  shouldForwardProp: (prop: PropertyKey) => prop !== "columnCount",
+};
+
+// 창 폭 = 칸 폭 × 제품 수 + 칸 사이 간격 + 좌우 여백(32px × 2)
+// 비교할 제품이 1~2개면 칸 크기는 그대로 두고 창만 좁아짐
+const getModalWidth = (columnCount: number, columnWidth: number, gap: number) =>
+  columnWidth * columnCount + gap * (columnCount - 1) + 64;
+
+const ModalWrap = styled(Box, columnCountOption)<ColumnCountProps>(({ theme, columnCount }) => ({
+  width: "100%",
+  maxWidth: `${getModalWidth(columnCount, 320, 28)}px`,
+  maxHeight: "100%",
+  overflowY: "auto",
+  padding: "24px 32px 36px",
+  boxSizing: "border-box",
+  borderRadius: "20px",
+  backgroundColor: theme.palette.common.white,
 
   [theme.breakpoints.down("md")]: {
-    padding: "30px 10%",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    padding: "20px 5%",
+    maxWidth: `${getModalWidth(columnCount, 300, 16)}px`,
   },
 }));
 
-const ModalWrap = styled(Box)(() => ({
-  position: "relative",
-  width: "100%",
-  maxWidth: "1200px",
+const CloseRow = styled(Box)(() => ({
+  display: "flex",
+  justifyContent: "flex-end",
 }));
 
-const CloseButton = styled(IconButton)(({ theme }) => ({
-  position: "absolute",
-  top: "-62px",
-  right: "0px",
+const CloseButton = styled("button")(({ theme }) => ({
   width: "44px",
   height: "44px",
-  backgroundColor: theme.palette.common.white,
-  "&:hover": {
-    backgroundColor: theme.palette.common.white,
-  },
-  "& .MuiSvgIcon-root": {
-    fontSize: "28px",
-    color: theme.palette.text.primary,
-  },
-
-  [theme.breakpoints.down("md")]: {
-    top: "-58px",
-    width: "40px",
-    height: "40px",
-    "& .MuiSvgIcon-root": {
-      fontSize: "22px",
-    },
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    top: "-50px",
-    width: "36px",
-    height: "36px",
-    "& .MuiSvgIcon-root": {
-      fontSize: "18px",
-    },
-  },
-}));
-
-const ContentWrap = styled(Box)(({ theme }) => ({
-  width: "100%",
-  height: "80vh",
-  overflow: "hidden",
-  borderRadius: "10px",
-  backgroundColor: theme.palette.common.white,
-  padding: "30px 20px",
-  boxSizing: "border-box",
-}));
-
-const ContentInner = styled(Box)(({ theme }) => ({
-  width: "100%",
-  height: "100%",
-  overflowX: "visible",
-
-  [theme.breakpoints.down("md")]: {
-    overflowX: "auto",
-    overflowY: "hidden",
-  },
-}));
-
-const CompareGrid = styled(Box)(({ theme }) => ({
+  margin: "-8px -16px 0 0",
+  padding: 0,
+  border: "none",
+  borderRadius: "8px",
+  background: "transparent",
+  color: theme.palette.text.primary,
+  cursor: "pointer",
   display: "grid",
-  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-  columnGap: "20px",
+  placeItems: "center",
+  transition: "background-color .2s ease",
 
-  overflowY: "scroll",
-  overflowX: "hidden",
-
-  height: "100%",
-
-  [theme.breakpoints.down("md")]: {
-    minWidth: "900px",
+  "@media (hover: hover)": {
+    "&:hover": { background: theme.palette.background.subtle },
   },
+}));
 
-  [theme.breakpoints.down("sm")]: {
-    minWidth: "900px",
+const CompareGrid = styled(Box, columnCountOption)<ColumnCountProps>(({ theme, columnCount }) => ({
+  marginTop: "8px",
+  display: "grid",
+  gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
+  gap: "28px",
+
+  // 태블릿·모바일: 옆으로 밀어서 봄 (창 안쪽 여백까지 채워 다음 제품이 살짝 보이게 함)
+  [theme.breakpoints.down("md")]: {
+    display: "flex",
+    gap: "16px",
+    margin: "8px -32px 0",
+    padding: "4px 32px 12px",
+    overflowX: "auto",
+    scrollSnapType: "x mandatory",
+
+    "& > *": {
+      // 1개뿐이면 창 폭을 채움
+      flex: columnCount === 1 ? "0 0 100%" : "0 0 min(78%, 300px)",
+      scrollSnapAlign: "center",
+    },
   },
 }));
 
 const CompareColumn = styled(Box)(() => ({
-  width: "100%",
-}));
-
-const StyledSelectWrap = styled(Box)(({ theme }) => ({
-  width: "100%",
-  marginBottom: "24px",
-
-  [theme.breakpoints.down("md")]: {
-    marginBottom: "20px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    marginBottom: "16px",
-  },
+  minWidth: 0,
+  display: "flex",
+  flexDirection: "column",
+  gap: "14px",
 }));
 
 const StyledSelect = styled(Select)(({ theme }) => ({
   width: "100%",
-  height: "56px",
-  borderRadius: "5px",
-  backgroundColor: theme.palette.common.white,
-  fontSize: "1rem",
-  fontWeight: 500,
-  color: theme.palette.grey[800],
+  height: "48px",
+  fontSize: "15px",
+  fontWeight: 600,
+  letterSpacing: "-0.02em",
+  color: theme.palette.text.primary,
 
-  "& .MuiOutlinedInput-notchedOutline": {
-    borderColor: "#D9D9D9",
-  },
   "& .MuiSelect-select": {
-    padding: "16px",
-    boxSizing: "border-box",
+    padding: "0 40px 0 16px !important",
   },
   "& .MuiSvgIcon-root": {
-    fontSize: "1.5rem",
-    color: theme.palette.common.black,
     right: "12px",
-  },
-
-  [theme.breakpoints.down("md")]: {
-    height: "50px",
-
-    "& .MuiSelect-select": {
-      padding: "12px",
-    },
-    "& .MuiSvgIcon-root": {
-      fontSize: "1.2rem",
-      right: "12px",
-    },
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    height: "46px",
-
-    "& .MuiSelect-select": {},
-    "& .MuiSvgIcon-root": {
-      fontSize: "1rem",
-    },
+    fontSize: "20px",
+    color: theme.palette.text.primary,
   },
 }));
 
@@ -347,92 +299,68 @@ const ThumbBox = styled(Box)(({ theme }) => ({
   position: "relative",
   overflow: "hidden",
   width: "100%",
-  aspectRatio: "1.74 / 1",
-  backgroundColor: theme.palette.grey[200],
-  padding: "0 20px 0 20px",
-  boxSizing: "border-box",
+  aspectRatio: "1 / 1",
+  borderRadius: "12px",
+  backgroundColor: theme.palette.background.subtle,
 }));
 
 const StyledThumbImage = styled(Image)(() => ({
   objectFit: "cover",
 }));
 
-const SoundButton = styled("button")(({ theme }) => ({
-  marginTop: "28px",
+const SoundButton = styled("button", {
+  shouldForwardProp: (prop) => prop !== "active",
+})<{ active?: number }>(({ theme, active }) => ({
   width: "100%",
+  height: "52px",
+  padding: "0 16px",
   border: "none",
-  padding: "0px",
-  background: "transparent",
+  borderRadius: "8px",
   display: "flex",
   alignItems: "center",
-  justifyContent: "center",
-  gap: "12px",
+  gap: "10px",
+  background: active ? theme.palette.primary.main : theme.palette.secondary.main,
+  color: active ? theme.palette.common.white : theme.palette.primary.main,
+  fontFamily: "inherit",
+  fontSize: "15px",
+  fontWeight: 600,
   cursor: "pointer",
-  color: theme.palette.text.primary,
-  fontSize: "1rem",
-  fontWeight: 400,
+  transition: "background-color .2s ease, color .2s ease",
+
+  "& svg": { flexShrink: 0 },
+
+  "& span": {
+    minWidth: 0,
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+  },
+
   "&:disabled": {
-    color: theme.palette.grey[300],
+    background: theme.palette.grey[100],
+    color: theme.palette.grey[600],
     cursor: "not-allowed",
-  },
-  "& .MuiSvgIcon-root": {
-    fontSize: "28px",
-  },
-
-  [theme.breakpoints.down("md")]: {
-    marginTop: "22px",
-    gap: "10px",
-    "& .MuiSvgIcon-root": {
-      fontSize: "22px",
-    },
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    marginTop: "18px",
-    gap: "8px",
-    "& .MuiSvgIcon-root": {
-      fontSize: "18px",
-    },
   },
 }));
 
 const CompareSourceCredit = styled(SourceCredit)(({ theme }) => ({
-  marginTop: "10px",
+  justifyContent: "flex-start",
+  fontSize: "14px",
+  lineHeight: "22px",
+  minHeight: "22px",
+  textAlign: "left",
 
-  [theme.breakpoints.down("sm")]: {
-    marginTop: "8px",
-  },
+  // 구분선(|)
+  "& > [aria-hidden]": { color: theme.palette.grey[500] },
 }));
 
-const DividerLine = styled(Box)(({ theme }) => ({
-  width: "100%",
-  height: "1px",
-  backgroundColor: theme.palette.divider,
-  marginTop: "28px",
-
-  [theme.breakpoints.down("md")]: {
-    marginTop: "22px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    marginTop: "18px",
-  },
-}));
-
-const DescriptionText = styled(Typography)(({ theme }) => ({
-  marginTop: "24px",
-  fontSize: "1rem",
-  fontWeight: 400,
+const DescriptionText = styled("p")(({ theme }) => ({
+  margin: 0,
+  padding: "14px 16px",
+  borderRadius: "12px",
+  background: theme.palette.background.subtle,
+  fontSize: "15px",
   lineHeight: 1.6,
   color: theme.palette.text.secondary,
-  textAlign: "center",
   whiteSpace: "pre-line",
-
-  [theme.breakpoints.down("md")]: {
-    marginTop: "20px",
-  },
-
-  [theme.breakpoints.down("sm")]: {
-    marginTop: "16px",
-  },
 }));
